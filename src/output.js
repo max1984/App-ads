@@ -45,7 +45,7 @@ export function sortCleanedOutput(content, statuses = []) {
 // disagree with sortCleanedOutput's order — an accepted, currently
 // unreachable-in-practice gap (comments aren't exported to JSON at all).
 export function sortRecordsForExport(records) {
-  return [...records].sort((a, b) =>
+  return records.toSorted((a, b) =>
     a.domain.localeCompare(b.domain) ||
     a.publisherId.localeCompare(b.publisherId) ||
     a.relationship.localeCompare(b.relationship) ||
