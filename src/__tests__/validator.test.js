@@ -324,6 +324,51 @@ describe('compareSnapshots', () => {
     expect(d.variablesChanged).toHaveLength(0)
   })
 
+  it('detects a removed record when another record shares the same domain/publisherId/relationship but a different cert', () => {
+    // Two records can legitimately share domain+publisherId+relationship while differing
+    // only by certId (e.g. the same publisher seat listed under two cert-bearing SSP
+    // accounts) — validateAdsTxt's own dedup key includes certId, so both are kept in
+    // `records`. But compareSnapshots's keyOf() drops certId, so
+    // `new Map(records.map(r => [keyOf(r), r]))` collapses both into a single Map entry
+    // (last one wins) before diffing even starts. Removing the first record here should
+    // show up as a removed entry; instead it vanishes with no diff reported at all.
+    const before = 'example.com, pub-1, DIRECT, 1234567890abcdef\nexample.com, pub-1, DIRECT, abcdef1234567890'
+    const after = 'example.com, pub-1, DIRECT, abcdef1234567890'
+    const d = compareSnapshots(before, after)
+    expect(d.removed).toEqual([
+      expect.objectContaining({ domain: 'example.com', publisherId: 'pub-1', certId: '1234567890abcdef' }),
+    ])
+    expect(d.added).toHaveLength(0)
+    expect(d.certChanged).toHaveLength(0)
+  })
+
+  it('reports both records as unchanged when two same-triple, different-cert records are compared to themselves', () => {
+    const content = 'example.com, pub-1, DIRECT, 1234567890abcdef\nexample.com, pub-1, DIRECT, abcdef1234567890'
+    const d = compareSnapshots(content, content)
+    expect(d.added).toHaveLength(0)
+    expect(d.removed).toHaveLength(0)
+    expect(d.certChanged).toHaveLength(0)
+    expect(d.unchanged).toBe(2)
+  })
+
+  it('pairs only the genuinely changed record as a cert change when one of two same-triple records is untouched', () => {
+    // old has [certA, certB] for the same triple; new has [certA, certC] — certA is the
+    // same record on both sides (unchanged), so only certB -> certC should be reported as
+    // a single cert change, not as an unrelated removed+added pair.
+    const before = 'example.com, pub-1, DIRECT, 1234567890abcdef\nexample.com, pub-1, DIRECT, abcdef1234567890'
+    const after = 'example.com, pub-1, DIRECT, 1234567890abcdef\nexample.com, pub-1, DIRECT, fedcba9876543210'
+    const d = compareSnapshots(before, after)
+    expect(d.added).toHaveLength(0)
+    expect(d.removed).toHaveLength(0)
+    expect(d.certChanged).toEqual([
+      {
+        before: expect.objectContaining({ certId: 'abcdef1234567890' }),
+        after: expect.objectContaining({ certId: 'fedcba9876543210' }),
+      },
+    ])
+    expect(d.unchanged).toBe(1)
+  })
+
   it('reports an added CONTACT line as added, not as a misleading change to the existing one', () => {
     // Adding a second CONTACT line while keeping the first changes variables.CONTACT
     // (last-wins) from the first value to the second, which looks exactly like the first

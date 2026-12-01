@@ -830,22 +830,62 @@ export function validateAdsTxt(content) {
 // Compares two app-ads.txt snapshots by record identity (domain + publisher ID + relationship),
 // not by line position — matching how tools like ads.txt Guru / programmatic.expert report
 // "sellers added/dropped" between crawls, since record order in the file carries no meaning.
+//
+// A single domain|publisherId|relationship triple can legitimately have more than one record
+// (e.g. the same seat listed under two different cert-bearing SSP accounts) — validateAdsTxt's
+// own dedup key includes certId precisely so these are kept apart. Grouping by triple below
+// (instead of a plain `new Map(records.map(r => [keyOf(r), r]))`, which would let the later
+// record silently overwrite the earlier one at the same key) keeps every record visible so none
+// of them can vanish before the diff even starts.
 export function compareSnapshots(oldContent, newContent) {
   const oldResult = validateAdsTxt(oldContent || '')
   const newResult = validateAdsTxt(newContent || '')
 
   const keyOf = (r) => `${r.domain}|${r.publisherId.toLowerCase()}|${r.relationship}`
-  const oldMap = new Map(oldResult.records.map(r => [keyOf(r), r]))
-  const newMap = new Map(newResult.records.map(r => [keyOf(r), r]))
+  const groupByKey = (records) => {
+    const map = new Map()
+    for (const r of records) {
+      const key = keyOf(r)
+      if (!map.has(key)) map.set(key, [])
+      map.get(key).push(r)
+    }
+    return map
+  }
+  const oldByKey = groupByKey(oldResult.records)
+  const newByKey = groupByKey(newResult.records)
 
   const added = [], removed = [], certChanged = []
-  for (const [key, r] of newMap) {
-    if (!oldMap.has(key)) { added.push(r); continue }
-    const prev = oldMap.get(key)
-    if ((prev.certId || '') !== (r.certId || '')) certChanged.push({ before: prev, after: r })
-  }
-  for (const [key, r] of oldMap) {
-    if (!newMap.has(key)) removed.push(r)
+  let unchangedCount = 0
+  const allKeys = new Set([...oldByKey.keys(), ...newByKey.keys()])
+  for (const key of allKeys) {
+    const oldRecs = oldByKey.get(key) || []
+    const newRecs = newByKey.get(key) || []
+
+    // Records whose certId is identical on both sides are unchanged — match those first
+    // (by certId, not position) so that only the genuinely different ones are left to pair
+    // up as cert changes or report as added/removed.
+    const newByCert = new Map(newRecs.map(r => [r.certId || '', r]))
+    const matchedCerts = new Set()
+    for (const r of oldRecs) {
+      const cert = r.certId || ''
+      if (newByCert.has(cert) && !matchedCerts.has(cert)) {
+        matchedCerts.add(cert)
+        unchangedCount++
+      }
+    }
+    const remainingOld = oldRecs.filter(r => !matchedCerts.has(r.certId || ''))
+    const remainingNew = newRecs.filter(r => !matchedCerts.has(r.certId || ''))
+
+    // Whatever doesn't match by cert is paired up in order as a cert change — this is what
+    // keeps a plain single-record "cert X -> cert Y" edit reported as one certChanged entry
+    // instead of a misleading removed+added pair. Any leftover beyond the shorter list is a
+    // genuine addition or removal.
+    const pairCount = Math.min(remainingOld.length, remainingNew.length)
+    for (let i = 0; i < pairCount; i++) {
+      certChanged.push({ before: remainingOld[i], after: remainingNew[i] })
+    }
+    for (let i = pairCount; i < remainingOld.length; i++) removed.push(remainingOld[i])
+    for (let i = pairCount; i < remainingNew.length; i++) added.push(remainingNew[i])
   }
 
   // MANAGERDOMAIN and MULTI_VALUE_VARIABLES (CONTACT/SUBDOMAIN/INVENTORYPARTNERDOMAIN) are
@@ -895,7 +935,7 @@ export function compareSnapshots(oldContent, newContent) {
     variablesAdded, variablesRemoved, variablesChanged,
     oldStats: oldResult.stats,
     newStats: newResult.stats,
-    unchanged: newMap.size - added.length - certChanged.length,
+    unchanged: unchangedCount,
   }
 }
 
