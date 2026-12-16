@@ -584,6 +584,12 @@ export function validateAdsTxt(content) {
       // otherwise the Cleaned Output panel's gutter stayed blank for a line the Issues panel (and
       // the Input panel's own gutter, which reads inputLineIssues directly) was flagging as broken.
       outputLineStatuses.push(inputLineIssues.get(lineNumber) ?? (corrected !== body ? 'corrected' : null))
+      // Same rule as records below: a normalized variable (OWNERDOMAIN=https://Example.com/x ->
+      // OWNERDOMAIN=example.com) belongs in the Changes panel, unless the line still carries an
+      // error and needs the user's attention in the Issues panel instead.
+      if (corrected !== body && inputLineIssues.get(lineNumber) !== 'error') {
+        changes.push({ lineNumber, original: stripped, cleaned: corrected + inlineComment, type: 'corrected' })
+      }
       return
     }
 

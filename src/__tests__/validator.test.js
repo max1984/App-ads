@@ -657,3 +657,24 @@ describe('CONTACT validation', () => {
     expect(looksLikeContact('a@b')).toBe(false)
   })
 })
+
+describe('normalized variables in the Changes list', () => {
+  it('lists a normalized OWNERDOMAIN as a corrected change', () => {
+    const r = validateAdsTxt('OWNERDOMAIN=https://Example.com/x\nfoo.com, 1, DIRECT')
+    expect(r.changes).toContainEqual({ lineNumber: 1, original: 'OWNERDOMAIN=https://Example.com/x', cleaned: 'OWNERDOMAIN=example.com', type: 'corrected' })
+  })
+
+  it('keeps an inline comment on the cleaned line', () => {
+    const r = validateAdsTxt('MANAGERDOMAIN=Manager.com,us # agency\nfoo.com, 1, DIRECT')
+    const change = r.changes.find(c => c.lineNumber === 1)
+    expect(change.type).toBe('corrected')
+    expect(change.cleaned).toMatch(/^MANAGERDOMAIN=manager\.com,US/)
+    expect(change.cleaned).toContain('# agency')
+  })
+
+  it('does not list a variable that was already clean or still has an error', () => {
+    expect(validateAdsTxt('OWNERDOMAIN=example.com\nfoo.com, 1, DIRECT').changes).toEqual([])
+    const broken = validateAdsTxt('MANAGERDOMAIN=Manager.com,USA\nfoo.com, 1, DIRECT')
+    expect(broken.changes.filter(c => c.lineNumber === 1)).toEqual([])
+  })
+})
