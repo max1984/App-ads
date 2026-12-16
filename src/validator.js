@@ -16,6 +16,15 @@ const DOMAIN_VARIABLES = new Set(['SUBDOMAIN', 'INVENTORYPARTNERDOMAIN', 'OWNERD
 // need their own list to avoid silently losing every other line's value.
 const MULTI_VALUE_VARIABLES = new Set(['CONTACT', 'SUBDOMAIN', 'INVENTORYPARTNERDOMAIN'])
 
+/** Email, http(s) URL, bare domain with optional path, or a phone number with at least 7 digits. */
+export function looksLikeContact(value) {
+  const v = value.trim()
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return true
+  if (/^https?:\/\/\S+$/i.test(v)) return true
+  if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(v)) return true
+  return /^\+?[\d\s().-]+$/.test(v) && (v.match(/\d/g) || []).length >= 7
+}
+
 export const TOP_NETWORKS = [
   { domain: 'google.com',         name: 'Google (Authorized Buyers)' },
   { domain: 'appnexus.com',       name: 'AppNexus / Xandr' },
@@ -527,6 +536,27 @@ export function validateAdsTxt(content) {
             })
           }
           seenManagerDomains.set(countryKey, domainOnly)
+        }
+      }
+
+      // CONTACT: the IAB spec allows an email, phone number, contact-form link or "other
+      // suitable means", so only an empty value is an error; text that looks like none of
+      // the usual forms is a warning (likely a typo or a placeholder left in the file).
+      if (varName === 'CONTACT') {
+        if (!value) {
+          pushIssue({
+            severity: 'error', lineNumber,
+            message: 'CONTACT has no value.',
+            original: stripped,
+            suggestion: 'Add a way to reach you, e.g. CONTACT=adops@example.com or CONTACT=https://example.com/contact — or remove the line.'
+          })
+        } else if (!looksLikeContact(value)) {
+          pushIssue({
+            severity: 'warning', lineNumber,
+            message: `CONTACT value '${value}' doesn't look like an email, URL or phone number.`,
+            original: stripped,
+            suggestion: 'Use something buyers can act on, e.g. CONTACT=adops@example.com, CONTACT=https://example.com/contact or CONTACT=+1 555 0100.'
+          })
         }
       }
 

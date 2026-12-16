@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT } from '../validator.js'
+import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, looksLikeContact } from '../validator.js'
 
 const OWNER = 'OWNERDOMAIN=example.com\n'
 
@@ -622,4 +622,38 @@ describe('validateAdsTxt — DOMAIN_TO_CERT / VALID_CA_IDS drift tolerance', () 
       }
     }
   )
+})
+
+describe('CONTACT validation', () => {
+  const issuesFor = (text) => validateAdsTxt(`OWNERDOMAIN=example.com\n${text}\nfoo.com, 1, DIRECT`).issues.filter(i => i.lineNumber === 2)
+
+  it('flags an empty CONTACT as an error', () => {
+    const issues = issuesFor('CONTACT=')
+    expect(issues).toHaveLength(1)
+    expect(issues[0].severity).toBe('error')
+    expect(issues[0].message).toMatch(/no value/)
+  })
+
+  it('accepts an email, a URL, a domain with a path and a phone number', () => {
+    for (const v of ['adops@example.com', 'https://example.com/contact', 'example.com/contact', '+48 22 123 45 67', '(555) 010-0100']) {
+      expect(issuesFor(`CONTACT=${v}`), v).toEqual([])
+    }
+  })
+
+  it('warns about text that is none of the usual contact forms', () => {
+    for (const v of ['TODO', 'ask John', '12345']) {
+      const issues = issuesFor(`CONTACT=${v}`)
+      expect(issues, v).toHaveLength(1)
+      expect(issues[0].severity).toBe('warning')
+    }
+  })
+
+  it('looksLikeContact matches the same forms', () => {
+    expect(looksLikeContact('a@b.co')).toBe(true)
+    expect(looksLikeContact('http://x.org')).toBe(true)
+    expect(looksLikeContact('www.example.com')).toBe(true)
+    expect(looksLikeContact('555-0100')).toBe(true)
+    expect(looksLikeContact('nobody')).toBe(false)
+    expect(looksLikeContact('a@b')).toBe(false)
+  })
 })
