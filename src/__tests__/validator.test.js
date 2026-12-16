@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, looksLikeContact } from '../validator.js'
+import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, looksLikeContact, SHUT_DOWN_NETWORKS } from '../validator.js'
 
 const OWNER = 'OWNERDOMAIN=example.com\n'
 
@@ -676,5 +676,21 @@ describe('normalized variables in the Changes list', () => {
     expect(validateAdsTxt('OWNERDOMAIN=example.com\nfoo.com, 1, DIRECT').changes).toEqual([])
     const broken = validateAdsTxt('MANAGERDOMAIN=Manager.com,USA\nfoo.com, 1, DIRECT')
     expect(broken.changes.filter(c => c.lineNumber === 1)).toEqual([])
+  })
+})
+
+describe('shut-down networks', () => {
+  it('warns about a MoPub line but keeps it in the output', () => {
+    const r = validateAdsTxt('OWNERDOMAIN=example.com\nmopub.com, 123, DIRECT, a2765ed5dbc692ec')
+    const issue = r.issues.find(i => i.lineNumber === 2)
+    expect(issue.severity).toBe('warning')
+    expect(issue.message).toMatch(/MoPub was shut down/)
+    expect(r.cleanedContent).toContain('mopub.com, 123, DIRECT')
+  })
+
+  it('does not warn about other networks', () => {
+    const r = validateAdsTxt('OWNERDOMAIN=example.com\ngoogle.com, pub-1, DIRECT, f08c47fec0942fa0')
+    expect(r.issues.filter(i => /shut down/.test(i.message))).toEqual([])
+    expect(Object.keys(SHUT_DOWN_NETWORKS)).toContain('mopub.com')
   })
 })

@@ -191,6 +191,12 @@ export const VALID_CA_IDS = {
 }
 
 // Domain → cert ID mapping (derived from known TAG certifications)
+// Ad networks that no longer exist; a line for them can only be leftover clutter.
+// MoPub: shut down on 31 March 2022 after AppLovin bought it (blog.applovin.com).
+export const SHUT_DOWN_NETWORKS = {
+  'mopub.com': 'MoPub was shut down on 31 March 2022 (acquired by AppLovin).',
+}
+
 export const DOMAIN_TO_CERT = {
   // Google
   'google.com':              'f08c47fec0942fa0',
@@ -666,6 +672,15 @@ export function validateAdsTxt(content) {
         message: `Invalid domain '${domain}'.`,
         original: stripped,
         suggestion: `Check for typos, invalid characters, or missing TLD (e.g. 'google.com' not 'google').`
+      })
+    }
+
+    if (SHUT_DOWN_NETWORKS[domain]) {
+      lineIssues.push({
+        severity: 'warning', lineNumber,
+        message: `${domain}: ${SHUT_DOWN_NETWORKS[domain]}`,
+        original: stripped,
+        suggestion: `Remove this line — nobody buys through this network any more, and stale lines make the file harder to audit.`
       })
     }
 
