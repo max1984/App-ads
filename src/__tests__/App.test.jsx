@@ -129,6 +129,16 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /Apply all fixes/ })).toBeNull()
   })
 
+  it('removes a broken line that has no automatic fix', () => {
+    render(<App />)
+    typeInput('OWNERDOMAIN=example.com\nbadline\ngoogle.com, pub-1, DIRECT, f08c47fec0942fa0')
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Remove line/ }))
+    expect(screen.getByLabelText('app-ads.txt input').value)
+      .toBe('OWNERDOMAIN=example.com\ngoogle.com, pub-1, DIRECT, f08c47fec0942fa0')
+    expect(screen.queryByRole('button', { name: /Remove line/ })).toBeNull()
+  })
+
   it('ignores a stale Apply fix click if the input shifted before the debounced re-validation caught up', () => {
     vi.useFakeTimers()
     render(<App />)

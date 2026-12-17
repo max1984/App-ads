@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle, memo } from 'react'
 import { validateAdsTxt, TOP_NETWORKS, DOMAIN_TO_CERT, compareSnapshots, formatRecordLine, computeHealthScore } from './validator'
 import { normalizeAdsTxtUrl, fetchFromUrl } from './url'
-import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes } from './output'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine } from './output'
 import { batchResultsToCsv, summarizeBatch } from './batch'
 import { decodeShare, buildShareUrl, copyText } from './share'
 import { loadVersions, persistVersions, mergeImportedVersions, MAX_VERSIONS } from './versions'
@@ -660,6 +660,14 @@ export default function App() {
     }
   }, [input])
 
+  const handleRemoveLine = useCallback((issue) => {
+    const newInput = removeIssueLine(input, issue)
+    if (newInput === null) return
+    setInput(newInput)
+    clearTimeout(validateTimerRef.current)
+    setResult(validateAdsTxt(newInput))
+  }, [input])
+
   const fixableCount = result ? result.issues.filter(fixLineFor).length : 0
 
   const handleApplyAllFixes = useCallback(() => {
@@ -1168,6 +1176,7 @@ export default function App() {
                   onToggle={() => handleToggleIssue(i)}
                   onJumpToLine={handleJumpToLine}
                   onApplyFix={handleApplyFix}
+                  onRemoveLine={handleRemoveLine}
                 />
               ))}
             </div>
@@ -1444,7 +1453,7 @@ const BatchResultRow = memo(function BatchResultRow({ item, onLoad }) {
 
 /* ── Issue card ───────────────────────────────────────────────── */
 
-function IssueCard({ issue, expanded, onToggle, onJumpToLine, onApplyFix }) {
+function IssueCard({ issue, expanded, onToggle, onJumpToLine, onApplyFix, onRemoveLine }) {
   const meta = {
     error:     { label: 'Error',      cls: 'error' },
     warning:   { label: 'Warning',    cls: 'warning' },
@@ -1527,6 +1536,15 @@ function IssueCard({ issue, expanded, onToggle, onJumpToLine, onApplyFix }) {
               onClick={() => onApplyFix?.(issue, fixLine)}
             >
               ↑ Apply fix
+            </button>
+          )}
+          {!fixLine && issue.severity === 'error' && issue.lineNumber > 0 && issue.original && (
+            <button
+              type="button"
+              className="apply-fix-btn"
+              onClick={() => onRemoveLine?.(issue)}
+            >
+              ✕ Remove line
             </button>
           )}
         </div>

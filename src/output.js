@@ -79,3 +79,13 @@ export function applyAllFixes(content, issues) {
   }
   return { content: lines.join('\n'), applied }
 }
+
+// Removes the line an issue was raised against, with the same staleness guard as
+// applyAllFixes. Returns the new content, or null when the line no longer matches.
+export function removeIssueLine(content, issue) {
+  const lines = content.split('\n')
+  const n = issue?.lineNumber
+  if (!(n > 0) || n > lines.length || lines[n - 1].trim() !== issue.original) return null
+  lines.splice(n - 1, 1)
+  return lines.join('\n')
+}

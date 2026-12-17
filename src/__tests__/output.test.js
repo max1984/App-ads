@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes } from '../output.js'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine } from '../output.js'
 
 describe('sortCleanedOutput', () => {
   it('keeps comments first, variables next, then sorted records', () => {
@@ -102,5 +102,17 @@ describe('applyAllFixes', () => {
   it('fixLineFor returns null without a Change to: suggestion', () => {
     expect(fixLineFor({ suggestion: 'Check the domain' })).toBeNull()
     expect(fixLineFor({ suggestion: 'Change to: x, y, DIRECT' })).toBe('x, y, DIRECT')
+  })
+})
+
+describe('removeIssueLine', () => {
+  it('removes the line the issue points at', () => {
+    expect(removeIssueLine('a\nbad\nc', { lineNumber: 2, original: 'bad' })).toBe('a\nc')
+  })
+
+  it('returns null when the line changed since validation', () => {
+    expect(removeIssueLine('a\nother\nc', { lineNumber: 2, original: 'bad' })).toBeNull()
+    expect(removeIssueLine('a', { lineNumber: 5, original: 'a' })).toBeNull()
+    expect(removeIssueLine('a', { lineNumber: 0, original: 'a' })).toBeNull()
   })
 })
