@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle, memo } from 'react'
 import { validateAdsTxt, TOP_NETWORKS, DOMAIN_TO_CERT, compareSnapshots, formatRecordLine, computeHealthScore } from './validator'
 import { normalizeAdsTxtUrl, fetchFromUrl } from './url'
-import { sortCleanedOutput, sortRecordsForExport } from './output'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes } from './output'
 import { batchResultsToCsv, summarizeBatch } from './batch'
 import { decodeShare, buildShareUrl, copyText } from './share'
 import { loadVersions, persistVersions, mergeImportedVersions, MAX_VERSIONS } from './versions'
@@ -660,6 +660,17 @@ export default function App() {
     }
   }, [input])
 
+  const fixableCount = result ? result.issues.filter(fixLineFor).length : 0
+
+  const handleApplyAllFixes = useCallback(() => {
+    if (!result) return
+    const { content, applied } = applyAllFixes(input, result.issues)
+    if (applied === 0) return
+    setInput(content)
+    clearTimeout(validateTimerRef.current)
+    setResult(validateAdsTxt(content))
+  }, [input, result])
+
   // UX-02 FEAT: copy template line for a missing coverage network
   const handleCopyNetworkTemplate = async (network) => {
     const cert = DOMAIN_TO_CERT[network.domain]
@@ -1113,6 +1124,11 @@ export default function App() {
             <div className="issues-header">
               <span className="panel-title">Issues ({result.issues.length})</span>
               <div className="issues-header-right">
+                {fixableCount > 1 && (
+                  <button className="btn btn-ghost btn-xs" onClick={handleApplyAllFixes}>
+                    Apply all fixes ({fixableCount})
+                  </button>
+                )}
                 <div className="expand-controls">
                   <button className="btn btn-ghost btn-xs" onClick={handleExpandAll}>Expand all</button>
                   <button className="btn btn-ghost btn-xs" onClick={handleCollapseAll}>Collapse all</button>
@@ -1441,7 +1457,7 @@ function IssueCard({ issue, expanded, onToggle, onJumpToLine, onApplyFix }) {
   // grepping every `suggestion:` literal there) — a "Remove invalid
   // characters:" alternative used to be matched here too but no suggestion
   // text has ever used that wording, so it was dead.
-  const fixLine = issue.suggestion?.match(/Change to: (.+)$/)?.[1]
+  const fixLine = fixLineFor(issue)
 
   return (
     <div className={`issue issue-${meta.cls}`}>

@@ -53,3 +53,29 @@ export function sortRecordsForExport(records) {
     (a.extensions || '').localeCompare(b.extensions || '')
   )
 }
+
+// The replacement line an issue offers as an auto-fix, or null. validator.js emits
+// auto-applicable suggestions only in the "Change to: <line>" form.
+export function fixLineFor(issue) {
+  return issue?.suggestion?.match(/Change to: (.+)$/)?.[1] ?? null
+}
+
+// Applies every "Change to:" fix in one pass. Same guard as the single Apply fix
+// button: a fix lands only if its line still reads exactly what the issue was raised
+// against (the issue list can lag behind the editor by one debounce). If two issues
+// point at the same line, the first one wins, so one edit never overwrites another.
+export function applyAllFixes(content, issues) {
+  const lines = content.split('\n')
+  const touched = new Set()
+  let applied = 0
+  for (const issue of issues) {
+    const fix = fixLineFor(issue)
+    const n = issue.lineNumber
+    if (!fix || !(n > 0) || n > lines.length || touched.has(n)) continue
+    if (lines[n - 1].trim() !== issue.original) continue
+    lines[n - 1] = fix
+    touched.add(n)
+    applied++
+  }
+  return { content: lines.join('\n'), applied }
+}

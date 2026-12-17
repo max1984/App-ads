@@ -118,6 +118,17 @@ describe('App', () => {
       .toBe('OWNERDOMAIN=example.com\ngoogle.com, pub-1, DIRECT, f08c47fec0942fa0')
   })
 
+  it('applies all cert fixes at once with Apply all fixes', () => {
+    render(<App />)
+    typeInput('OWNERDOMAIN=example.com\ngoogle.com, pub-1, DIRECT, c3e20eee3f780d68\ngoogle.com, pub-2, RESELLER, c3e20eee3f780d68')
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Apply all fixes \(2\)/ }))
+    expect(screen.getByLabelText('app-ads.txt input').value).toBe(
+      'OWNERDOMAIN=example.com\ngoogle.com, pub-1, DIRECT, f08c47fec0942fa0\ngoogle.com, pub-2, RESELLER, f08c47fec0942fa0'
+    )
+    expect(screen.queryByRole('button', { name: /Apply all fixes/ })).toBeNull()
+  })
+
   it('ignores a stale Apply fix click if the input shifted before the debounced re-validation caught up', () => {
     vi.useFakeTimers()
     render(<App />)

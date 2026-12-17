@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sortCleanedOutput, sortRecordsForExport } from '../output.js'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes } from '../output.js'
 
 describe('sortCleanedOutput', () => {
   it('keeps comments first, variables next, then sorted records', () => {
@@ -73,5 +73,34 @@ describe('sortRecordsForExport', () => {
     ]
     const sorted = sortRecordsForExport(records)
     expect(sorted.map(r => r.extensions)).toEqual([';tag=1', ';tag=2'])
+  })
+})
+
+describe('applyAllFixes', () => {
+  const fix = (lineNumber, original, to) => ({ lineNumber, original, suggestion: `Change to: ${to}` })
+
+  it('applies every Change to: fix in one pass', () => {
+    const r = applyAllFixes('a\nb\nc', [fix(1, 'a', 'A'), fix(3, 'c', 'C')])
+    expect(r).toEqual({ content: 'A\nb\nC', applied: 2 })
+  })
+
+  it('skips a fix whose line no longer matches what the issue saw', () => {
+    const r = applyAllFixes('a\nchanged\nc', [fix(2, 'b', 'B'), fix(3, 'c', 'C')])
+    expect(r).toEqual({ content: 'a\nchanged\nC', applied: 1 })
+  })
+
+  it('lets the first issue win when two point at the same line', () => {
+    const r = applyAllFixes('a', [fix(1, 'a', 'first'), fix(1, 'a', 'second')])
+    expect(r).toEqual({ content: 'first', applied: 1 })
+  })
+
+  it('ignores issues without a fix and out-of-range line numbers', () => {
+    const issues = [{ lineNumber: 1, original: 'a', suggestion: 'Remove this line' }, fix(0, 'a', 'X'), fix(9, 'a', 'X')]
+    expect(applyAllFixes('a', issues)).toEqual({ content: 'a', applied: 0 })
+  })
+
+  it('fixLineFor returns null without a Change to: suggestion', () => {
+    expect(fixLineFor({ suggestion: 'Check the domain' })).toBeNull()
+    expect(fixLineFor({ suggestion: 'Change to: x, y, DIRECT' })).toBe('x, y, DIRECT')
   })
 })
