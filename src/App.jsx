@@ -99,6 +99,7 @@ export default function App() {
   const [shareStatus, setShareStatus] = useState(null)  // null | 'copied' | 'too-large' | 'failed'
   const [copiedNetwork, setCopiedNetwork] = useState(null)
   const [issueFilter, setIssueFilter] = useState('all')
+  const [issueSearch, setIssueSearch] = useState('')
   const [urlValue, setUrlValue] = useState('')
   const [urlLoading, setUrlLoading] = useState(false)
   const [urlError, setUrlError] = useState('')
@@ -704,6 +705,12 @@ export default function App() {
   const filteredIssuesWithIdx = result?.issues
     .map((issue, i) => ({ issue, i }))
     .filter(({ issue }) => issueFilter === 'all' || issue.severity === issueFilter)
+    .filter(({ issue }) => {
+      const q = issueSearch.trim().toLowerCase()
+      if (!q) return true
+      return [issue.message, issue.original, issue.suggestion]
+        .some(t => t && t.toLowerCase().includes(q))
+    })
     ?? []
 
   const dataLineCount = useMemo(
@@ -1167,6 +1174,19 @@ export default function App() {
                 </div>
               </div>
             </div>
+            {result.issues.length > 5 && (
+              <input
+                type="search"
+                className="issues-search"
+                placeholder="Search issues…"
+                aria-label="Search issues"
+                value={issueSearch}
+                onChange={e => setIssueSearch(e.target.value)}
+              />
+            )}
+            {filteredIssuesWithIdx.length === 0 && (
+              <p className="issues-empty">No issues match this search.</p>
+            )}
             <div className="issues-list">
               {filteredIssuesWithIdx.map(({ issue, i }) => (
                 <IssueCard

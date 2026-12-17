@@ -361,6 +361,20 @@
 .filter-tab:hover { background: var(--bg); color: var(--text); }
 .filter-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+.issues-search {
+  display: block;
+  width: calc(100% - 28px);
+  margin: 10px 14px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.issues-empty { margin: 10px 14px; font-size: 13px; color: var(--text-muted); }
+
 .issues-list {
   padding: 10px 14px;
   display: flex;

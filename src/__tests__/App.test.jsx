@@ -139,6 +139,20 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /Remove line/ })).toBeNull()
   })
 
+  it('filters the issue list by search text', () => {
+    render(<App />)
+    const bad = ['one', 'two', 'three', 'four', 'five', 'six'].map(w => `bad${w}`).join('\n')
+    typeInput(`OWNERDOMAIN=example.com\n${bad}`)
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+    const search = screen.getByRole('searchbox', { name: 'Search issues' })
+    fireEvent.change(search, { target: { value: 'BADFOUR' } })
+    const list = document.querySelector('.issues-list')
+    expect(list.textContent).toContain('badfour')
+    expect(list.textContent).not.toContain('badtwo')
+    fireEvent.change(search, { target: { value: 'nothing-like-this' } })
+    expect(screen.getByText('No issues match this search.')).toBeTruthy()
+  })
+
   it('ignores a stale Apply fix click if the input shifted before the debounced re-validation caught up', () => {
     vi.useFakeTimers()
     render(<App />)
