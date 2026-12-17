@@ -1111,3 +1111,8 @@
   padding: 12px 14px;
   border-top: 1px solid var(--border);
 }
+
+.sellers-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px 0; }
+.sellers-muted { color: var(--text-muted); }
+.sellers-ok { color: var(--success-color); font-weight: 600; }
+.sellers-bad { color: var(--warning-color); font-weight: 600; cursor: help; }

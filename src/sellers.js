@@ -68,3 +68,21 @@ export function checkRecordAgainstSellers(record, sellers, ownerDomain = null) {
   }
   return { status: 'ok', seller }
 }
+
+/**
+ * Checks every record of one ad system against its parsed sellers.json and groups the
+ * publisher IDs by result.
+ */
+export function summarizeDomainSellers(records, sellers, ownerDomain = null) {
+  const summary = { ok: [], notFound: [], typeMismatch: [], domainMismatch: [] }
+  const key = { ok: 'ok', 'not-found': 'notFound', 'type-mismatch': 'typeMismatch', 'domain-mismatch': 'domainMismatch' }
+  for (const r of records) {
+    summary[key[checkRecordAgainstSellers(r, sellers, ownerDomain).status]].push(r.publisherId)
+  }
+  return summary
+}
+
+/** sellers.json lives at the root of the ad system's domain. */
+export function sellersJsonUrl(domain) {
+  return `https://${String(domain).trim().toLowerCase()}/sellers.json`
+}

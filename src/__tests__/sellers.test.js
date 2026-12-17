@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseSellersJson, checkRecordAgainstSellers } from '../sellers.js'
+import { parseSellersJson, checkRecordAgainstSellers, summarizeDomainSellers, sellersJsonUrl } from '../sellers.js'
 
 const SELLERS = JSON.stringify({
   sellers: [
@@ -54,5 +54,21 @@ describe('checkRecordAgainstSellers', () => {
   it('skips the domain check for confidential sellers and when OWNERDOMAIN is missing', () => {
     expect(checkRecordAgainstSellers(rec('pub-444', 'DIRECT'), sellers, 'example.com').status).toBe('ok')
     expect(checkRecordAgainstSellers(rec('pub-111', 'DIRECT'), sellers, null).status).toBe('ok')
+  })
+})
+
+describe('summarizeDomainSellers', () => {
+  it('groups publisher IDs by result', () => {
+    const sellers = parseSellersJson(SELLERS)
+    const summary = summarizeDomainSellers(
+      [rec('pub-111', 'DIRECT'), rec('pub-999', 'DIRECT'), rec('pub-222', 'DIRECT'), rec('pub-333', 'RESELLER')],
+      sellers,
+      'example.com'
+    )
+    expect(summary).toEqual({ ok: ['pub-111', 'pub-333'], notFound: ['pub-999'], typeMismatch: ['pub-222'], domainMismatch: [] })
+  })
+
+  it('builds the sellers.json URL at the domain root', () => {
+    expect(sellersJsonUrl(' Google.com ')).toBe('https://google.com/sellers.json')
   })
 })

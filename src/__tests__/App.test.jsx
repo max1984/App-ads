@@ -188,6 +188,24 @@ describe('App', () => {
     expect((await screen.findByText(/Could not fetch/)).textContent).toContain('HTTP 404')
   })
 
+  it('checks sellers.json for each ad system and shows problems in the breakdown', async () => {
+    urlModule.fetchFromUrl.mockImplementation(async (url) => {
+      if (url === 'https://google.com/sellers.json') {
+        return JSON.stringify({ sellers: [{ seller_id: 'pub-1', seller_type: 'PUBLISHER', domain: 'example.com' }] })
+      }
+      throw new Error('network error or blocked by CORS')
+    })
+    render(<App />)
+    typeInput('OWNERDOMAIN=example.com\ngoogle.com, pub-1, DIRECT\ngoogle.com, pub-2, DIRECT\nopenx.com, 9, RESELLER')
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Networks Breakdown/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check sellers.json' }))
+    const bad = await screen.findByText('⚠ 1 of 2')
+    expect(bad.getAttribute('title')).toBe('not listed: pub-2')
+    expect(await screen.findByText("can't check")).toBeTruthy()
+    urlModule.fetchFromUrl.mockReset()
+  })
+
   it('ignores a stale Apply fix click if the input shifted before the debounced re-validation caught up', () => {
     vi.useFakeTimers()
     render(<App />)
