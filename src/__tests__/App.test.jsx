@@ -153,6 +153,18 @@ describe('App', () => {
     expect(screen.getByText('No issues match this search.')).toBeTruthy()
   })
 
+  it('shows a per-network breakdown with a high reseller ratio warning', () => {
+    render(<App />)
+    const lines = Array.from({ length: 20 }, (_, i) => `seller${i % 3}.com, pub-${i}, RESELLER`)
+    typeInput(`OWNERDOMAIN=example.com\n${lines.join('\n')}`)
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Networks Breakdown/ }))
+    expect(screen.getByRole('note').textContent).toMatch(/High reseller ratio/)
+    const rows = document.querySelectorAll('.breakdown-table tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(rows[0].textContent).toContain('seller0.com')
+  })
+
   it('ignores a stale Apply fix click if the input shifted before the debounced re-validation caught up', () => {
     vi.useFakeTimers()
     render(<App />)

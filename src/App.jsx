@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle, memo } from 'react'
 import { validateAdsTxt, TOP_NETWORKS, DOMAIN_TO_CERT, compareSnapshots, formatRecordLine, computeHealthScore } from './validator'
 import { normalizeAdsTxtUrl, fetchFromUrl } from './url'
-import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine } from './output'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine, summarizeByNetwork, hasHighResellerRatio } from './output'
 import { batchResultsToCsv, summarizeBatch } from './batch'
 import { decodeShare, buildShareUrl, copyText } from './share'
 import { loadVersions, persistVersions, mergeImportedVersions, MAX_VERSIONS } from './versions'
@@ -109,6 +109,8 @@ export default function App() {
   const [collapsedIssues, setCollapsedIssues] = useState(new Set())
   const [sortOutput, setSortOutput] = useState(false)
   const [showCoverage, setShowCoverage] = useState(false)
+  const [showBreakdown, setShowBreakdown] = useState(false)
+  const [networkSearch, setNetworkSearch] = useState('')
   const [showDiff, setShowDiff] = useState(false)
   const [showBatch, setShowBatch] = useState(false)
   const [batchInput, setBatchInput] = useState('')
@@ -713,6 +715,16 @@ export default function App() {
     })
     ?? []
 
+  const networkRows = useMemo(
+    () => (result ? summarizeByNetwork(result.records, TOP_NETWORKS) : []),
+    [result]
+  )
+  const highResellerRatio = useMemo(() => (result ? hasHighResellerRatio(result.records) : false), [result])
+  const visibleNetworkRows = networkRows.filter(r => {
+    const q = networkSearch.trim().toLowerCase()
+    return !q || r.domain.includes(q) || r.networkName?.toLowerCase().includes(q)
+  })
+
   const dataLineCount = useMemo(
     () => input.split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).length,
     [input]
@@ -1256,6 +1268,60 @@ export default function App() {
                       </button>
                     )
                   })}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* NETWORKS BREAKDOWN */}
+        {result && result.records.length > 0 && (
+          <div className="coverage-panel">
+            <button className="coverage-toggle" onClick={() => setShowBreakdown(v => !v)} aria-expanded={showBreakdown}>
+              <span className="panel-title">Networks Breakdown</span>
+              <span className="coverage-summary">
+                {networkRows.length} {networkRows.length === 1 ? 'ad system' : 'ad systems'}
+                {highResellerRatio && ' · high reseller ratio'}
+              </span>
+              <span className="coverage-chevron">{showBreakdown ? '▲' : '▼'}</span>
+            </button>
+            {showBreakdown && (
+              <>
+                {highResellerRatio && (
+                  <p className="breakdown-warning" role="note">
+                    ⚠ High reseller ratio: more than 85% of records are RESELLER. Consider auditing indirect paths.
+                  </p>
+                )}
+                {networkRows.length > 5 && (
+                  <input
+                    type="search"
+                    className="issues-search"
+                    placeholder="Filter by domain…"
+                    aria-label="Filter networks"
+                    value={networkSearch}
+                    onChange={e => setNetworkSearch(e.target.value)}
+                  />
+                )}
+                <div className="breakdown-scroll">
+                  <table className="breakdown-table">
+                    <thead>
+                      <tr><th>Domain</th><th>Direct</th><th>Reseller</th><th>Total</th><th>Cert</th></tr>
+                    </thead>
+                    <tbody>
+                      {visibleNetworkRows.map(r => (
+                        <tr key={r.domain}>
+                          <td>
+                            <span className="breakdown-domain">{r.domain}</span>
+                            {r.networkName && <span className="breakdown-name">{r.networkName}</span>}
+                          </td>
+                          <td>{r.direct}</td>
+                          <td>{r.reseller}</td>
+                          <td>{r.total}</td>
+                          <td>{r.hasCert ? '✓' : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </>
             )}

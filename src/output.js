@@ -89,3 +89,35 @@ export function removeIssueLine(content, issue) {
   lines.splice(n - 1, 1)
   return lines.join('\n')
 }
+
+// Groups records by ad-system domain: DIRECT/RESELLER counts, whether any line for that
+// domain carries a certification authority ID, and the network's display name when it
+// is one of the known top networks. Sorted by record count, then domain.
+export function summarizeByNetwork(records, knownNetworks = []) {
+  const names = new Map(knownNetworks.map(n => [n.domain, n.name]))
+  const byDomain = new Map()
+  for (const r of records) {
+    const key = r.domain.toLowerCase()
+    let row = byDomain.get(key)
+    if (!row) {
+      row = { domain: key, networkName: names.get(key) ?? null, direct: 0, reseller: 0, total: 0, hasCert: false }
+      byDomain.set(key, row)
+    }
+    const rel = String(r.relationship).toUpperCase()
+    if (rel === 'DIRECT') row.direct++
+    else if (rel === 'RESELLER') row.reseller++
+    row.total++
+    if (r.certId) row.hasCert = true
+  }
+  return [...byDomain.values()].sort((a, b) => b.total - a.total || a.domain.localeCompare(b.domain))
+}
+
+// True when a file of meaningful size is mostly indirect (RESELLER) paths, which buyers
+// tend to discount and which is worth an audit.
+export const HIGH_RESELLER_MIN_RECORDS = 20
+export const HIGH_RESELLER_RATIO = 0.85
+export function hasHighResellerRatio(records) {
+  if (records.length < HIGH_RESELLER_MIN_RECORDS) return false
+  const resellers = records.filter(r => String(r.relationship).toUpperCase() === 'RESELLER').length
+  return resellers / records.length > HIGH_RESELLER_RATIO
+}

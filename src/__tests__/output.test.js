@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine } from '../output.js'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine, summarizeByNetwork, hasHighResellerRatio } from '../output.js'
 
 describe('sortCleanedOutput', () => {
   it('keeps comments first, variables next, then sorted records', () => {
@@ -114,5 +114,37 @@ describe('removeIssueLine', () => {
     expect(removeIssueLine('a\nother\nc', { lineNumber: 2, original: 'bad' })).toBeNull()
     expect(removeIssueLine('a', { lineNumber: 5, original: 'a' })).toBeNull()
     expect(removeIssueLine('a', { lineNumber: 0, original: 'a' })).toBeNull()
+  })
+})
+
+describe('summarizeByNetwork', () => {
+  const rec = (domain, relationship, certId = null) => ({ domain, relationship, certId })
+
+  it('groups by domain with direct/reseller counts, cert flag and known name, sorted by total', () => {
+    const rows = summarizeByNetwork(
+      [rec('google.com', 'DIRECT', 'f08c47fec0942fa0'), rec('x.com', 'RESELLER'), rec('Google.com', 'RESELLER'), rec('a.com', 'DIRECT')],
+      [{ domain: 'google.com', name: 'Google' }]
+    )
+    expect(rows).toEqual([
+      { domain: 'google.com', networkName: 'Google', direct: 1, reseller: 1, total: 2, hasCert: true },
+      { domain: 'a.com', networkName: null, direct: 1, reseller: 0, total: 1, hasCert: false },
+      { domain: 'x.com', networkName: null, direct: 0, reseller: 1, total: 1, hasCert: false },
+    ])
+  })
+})
+
+describe('hasHighResellerRatio', () => {
+  const many = (direct, reseller) => [
+    ...Array.from({ length: direct }, () => ({ relationship: 'DIRECT' })),
+    ...Array.from({ length: reseller }, () => ({ relationship: 'RESELLER' })),
+  ]
+
+  it('flags files of 20+ records that are over 85% RESELLER', () => {
+    expect(hasHighResellerRatio(many(2, 18))).toBe(true)
+    expect(hasHighResellerRatio(many(3, 17))).toBe(false)
+  })
+
+  it('ignores small files', () => {
+    expect(hasHighResellerRatio(many(0, 19))).toBe(false)
   })
 })

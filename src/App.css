@@ -815,6 +815,23 @@
 .diff-tag-filled    { color: var(--filled-color); }
 .diff-tag-corrected { color: var(--success-color); }
 
+/* ── Networks breakdown panel ────────────────────────────────── */
+.breakdown-warning {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  background: var(--warning-bg);
+  color: var(--warning-color);
+  border-top: 1px solid var(--border);
+}
+.breakdown-scroll { max-height: 420px; overflow: auto; border-top: 1px solid var(--border); margin-top: 10px; }
+.breakdown-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.breakdown-table th, .breakdown-table td { padding: 6px 14px; text-align: right; border-bottom: 1px solid var(--border); }
+.breakdown-table th:first-child, .breakdown-table td:first-child { text-align: left; }
+.breakdown-table th { position: sticky; top: 0; background: var(--surface); color: var(--text-muted); font-weight: 500; }
+.breakdown-domain { font-family: var(--font-mono); }
+.breakdown-name { display: block; color: var(--text-muted); font-size: 11px; }
+
 /* ── Network coverage panel ──────────────────────────────────── */
 .coverage-panel {
   background: var(--surface);
