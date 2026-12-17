@@ -1102,3 +1102,12 @@
 .batch-summary .bs-errors  { color: var(--error-color); font-weight: 600; }
 .batch-summary .bs-failed  { color: var(--warning-color); font-weight: 600; }
 .batch-summary .bs-pending { font-style: italic; }
+
+/* ── Compare with live URL ───────────────────────────────────── */
+.live-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+}

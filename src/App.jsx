@@ -103,6 +103,12 @@ export default function App() {
   const [urlValue, setUrlValue] = useState('')
   const [urlLoading, setUrlLoading] = useState(false)
   const [urlError, setUrlError] = useState('')
+  // Compare with live URL: { url, content } of the fetched live file, kept while the
+  // editor changes so the diff stays current (same idea as compareId for versions).
+  const [liveCompare, setLiveCompare] = useState(null)
+  const [liveUrlValue, setLiveUrlValue] = useState('')
+  const [liveLoading, setLiveLoading] = useState(false)
+  const [liveError, setLiveError] = useState('')
   const [fileError, setFileError] = useState('')
   const [shareError, setShareError] = useState(false)
   const [loadedUrl, setLoadedUrl] = useState('')
@@ -497,7 +503,32 @@ export default function App() {
     setVersionDiff(null)
   }
 
+  const handleCompareLive = async () => {
+    if (liveLoading) return
+    const url = normalizeAdsTxtUrl(liveUrlValue)
+    if (!url) return
+    setLiveLoading(true)
+    setLiveError('')
+    try {
+      const content = await fetchFromUrl(url)
+      setLiveCompare({ url, content })
+      setCompareId(null)
+      setVersionDiff(null)
+    } catch (e) {
+      setLiveCompare(null)
+      setLiveError(`Could not fetch ${url}: ${e.message}`)
+    } finally {
+      setLiveLoading(false)
+    }
+  }
+
+  const liveDiff = useMemo(
+    () => (liveCompare ? compareSnapshots(liveCompare.content, input) : null),
+    [liveCompare, input]
+  )
+
   const handleCompareVersion = (v) => {
+    setLiveCompare(null)
     setCompareId(prev => prev === v.id ? null : v.id)
     if (compareId !== v.id) setVersionDiff(compareSnapshots(v.content, input))
     else setVersionDiff(null)
@@ -962,6 +993,31 @@ export default function App() {
             )}
 
             {versionDiff && <VersionDiffView diff={versionDiff} />}
+
+            <div className="live-compare">
+              <span className="panel-title">Compare with live URL</span>
+              <div className="url-bar">
+                <input
+                  className="url-input"
+                  type="url"
+                  placeholder="Domain or URL of the published file"
+                  aria-label="Live app-ads.txt URL to compare with"
+                  value={liveUrlValue}
+                  onChange={e => { setLiveUrlValue(e.target.value); setLiveError('') }}
+                  onKeyDown={e => e.key === 'Enter' && handleCompareLive()}
+                />
+                <button className="btn btn-ghost" onClick={handleCompareLive} disabled={!liveUrlValue.trim() || liveLoading}>
+                  {liveLoading ? 'Fetching…' : 'Compare'}
+                </button>
+              </div>
+              {liveError && <p className="file-error" role="alert">{liveError}</p>}
+              {liveCompare && liveDiff && (
+                <>
+                  <p className="batch-hint">Live ({liveCompare.url}) → current editor</p>
+                  <VersionDiffView diff={liveDiff} sourceLabel="the live file" />
+                </>
+              )}
+            </div>
           </div>
         )}
 
@@ -994,6 +1050,8 @@ export default function App() {
                   // Same gap, fourth state — see handleInputChange's comment
                   // on urlError just above.
                   setUrlError('')
+                  setLiveCompare(null)
+                  setLiveError('')
                 }}>
                   Clear
                 </button>
@@ -1697,13 +1755,13 @@ function VersionRow({ version, isComparing, onRestore, onCompare, onRename, onDe
   )
 }
 
-function VersionDiffView({ diff }) {
+function VersionDiffView({ diff, sourceLabel = 'this version' }) {
   const { added, removed, certChanged, variablesAdded, variablesRemoved, variablesChanged, unchanged } = diff
   const hasChanges = added.length || removed.length || certChanged.length ||
     variablesAdded.length || variablesRemoved.length || variablesChanged.length
 
   if (!hasChanges) {
-    return <p className="versions-empty">No differences — this version matches the current input ({unchanged} records unchanged).</p>
+    return <p className="versions-empty">No differences — {sourceLabel} matches the current input ({unchanged} records unchanged).</p>
   }
 
   return (

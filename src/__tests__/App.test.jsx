@@ -165,6 +165,29 @@ describe('App', () => {
     expect(rows[0].textContent).toContain('seller0.com')
   })
 
+  it('compares the editor with a live app-ads.txt and clears the comparison on Clear', async () => {
+    urlModule.fetchFromUrl.mockResolvedValueOnce('google.com, pub-1, DIRECT, f08c47fec0942fa0')
+    render(<App />)
+    typeInput('google.com, pub-1, DIRECT, f08c47fec0942fa0\nappnexus.com, 123, RESELLER')
+    fireEvent.click(screen.getByRole('button', { name: /Version history/i }))
+    fireEvent.change(screen.getByLabelText('Live app-ads.txt URL to compare with'), { target: { value: 'example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
+    await screen.findByText(/Live \(https:\/\/example\.com\/app-ads\.txt\) → current editor/)
+    expect(screen.getByText('+1 added')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.queryByText(/→ current editor/)).toBeNull()
+  })
+
+  it('shows an error when the live file cannot be fetched', async () => {
+    urlModule.fetchFromUrl.mockRejectedValueOnce(new Error('HTTP 404'))
+    render(<App />)
+    typeInput('google.com, pub-1, DIRECT')
+    fireEvent.click(screen.getByRole('button', { name: /Version history/i }))
+    fireEvent.change(screen.getByLabelText('Live app-ads.txt URL to compare with'), { target: { value: 'example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }))
+    expect((await screen.findByText(/Could not fetch/)).textContent).toContain('HTTP 404')
+  })
+
   it('ignores a stale Apply fix click if the input shifted before the debounced re-validation caught up', () => {
     vi.useFakeTimers()
     render(<App />)
