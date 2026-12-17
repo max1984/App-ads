@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle, memo } from 'react'
+import { Fragment, useState, useRef, useCallback, useEffect, useMemo, forwardRef, useImperativeHandle, memo } from 'react'
 import { validateAdsTxt, TOP_NETWORKS, DOMAIN_TO_CERT, compareSnapshots, formatRecordLine, computeHealthScore } from './validator'
 import { normalizeAdsTxtUrl, fetchFromUrl } from './url'
 import { parseSellersJson, summarizeDomainSellers, sellersJsonUrl } from './sellers'
@@ -122,6 +122,7 @@ export default function App() {
   // The parsed file is kept, not the verdict, so editing the input re-checks without refetching.
   const [sellersByDomain, setSellersByDomain] = useState({})
   const [sellersRunning, setSellersRunning] = useState(false)
+  const [openSellersDomain, setOpenSellersDomain] = useState(null)
   const [showDiff, setShowDiff] = useState(false)
   const [showBatch, setShowBatch] = useState(false)
   const [batchInput, setBatchInput] = useState('')
@@ -1413,8 +1414,12 @@ export default function App() {
                       <tr><th>Domain</th><th>Direct</th><th>Reseller</th><th>Total</th><th>Cert</th>{Object.keys(sellersByDomain).length > 0 && <th>sellers.json</th>}</tr>
                     </thead>
                     <tbody>
-                      {visibleNetworkRows.map(r => (
-                        <tr key={r.domain}>
+                      {visibleNetworkRows.map(r => {
+                        const sellersDetails = sellersProblems(sellersByDomain[r.domain], sellersSummaries[r.domain])
+                        const detailsOpen = openSellersDomain === r.domain && sellersDetails.length > 0
+                        return (
+                        <Fragment key={r.domain}>
+                        <tr>
                           <td>
                             <span className="breakdown-domain">{r.domain}</span>
                             {r.networkName && <span className="breakdown-name">{r.networkName}</span>}
@@ -1424,10 +1429,26 @@ export default function App() {
                           <td>{r.total}</td>
                           <td>{r.hasCert ? '✓' : '—'}</td>
                           {Object.keys(sellersByDomain).length > 0 && (
-                            <td><SellersCell entry={sellersByDomain[r.domain]} summary={sellersSummaries[r.domain]} /></td>
+                            <td>
+                              <SellersCell
+                                entry={sellersByDomain[r.domain]}
+                                summary={sellersSummaries[r.domain]}
+                                expanded={detailsOpen}
+                                onToggle={() => setOpenSellersDomain(d => (d === r.domain ? null : r.domain))}
+                              />
+                            </td>
                           )}
                         </tr>
-                      ))}
+                        {detailsOpen && (
+                          <tr className="sellers-detail">
+                            <td colSpan={6}>
+                              <div className="sellers-detail-body"><ul>{sellersDetails.map(line => <li key={line}>{line}</li>)}</ul></div>
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1443,21 +1464,37 @@ export default function App() {
 
 /* ── sellers.json result cell ─────────────────────────────────── */
 
-function SellersCell({ entry, summary }) {
+// Readable lines explaining why a domain's sellers.json check is not clean.
+function sellersProblems(entry, summary) {
+  if (!entry) return []
+  if (entry.status === 'error') return [`Could not check: ${entry.error}`]
+  if (!summary) return []
+  return [
+    summary.notFound.length > 0 && `Not listed in sellers.json: ${summary.notFound.join(', ')}`,
+    summary.typeMismatch.length > 0 && `seller_type does not match DIRECT/RESELLER: ${summary.typeMismatch.join(', ')}`,
+    summary.domainMismatch.length > 0 && `Seller domain differs from OWNERDOMAIN: ${summary.domainMismatch.join(', ')}`,
+  ].filter(Boolean)
+}
+
+// A button (not a hover-only title) so the details also open on touch screens.
+function SellersCell({ entry, summary, expanded, onToggle }) {
   if (!entry) return null
   if (entry.status === 'loading') return <span className="sellers-muted">…</span>
   if (entry.status === 'error') {
-    return <span className="sellers-muted" title={entry.error}>can't check</span>
+    return (
+      <button type="button" className="sellers-toggle sellers-muted" aria-expanded={expanded} onClick={onToggle}>
+        can't check
+      </button>
+    )
   }
   if (!summary) return null
-  const problems = [
-    summary.notFound.length > 0 && `not listed: ${summary.notFound.join(', ')}`,
-    summary.typeMismatch.length > 0 && `wrong seller_type: ${summary.typeMismatch.join(', ')}`,
-    summary.domainMismatch.length > 0 && `domain ≠ OWNERDOMAIN: ${summary.domainMismatch.join(', ')}`,
-  ].filter(Boolean)
-  if (problems.length === 0) return <span className="sellers-ok">✓ {summary.ok.length}</span>
   const count = summary.notFound.length + summary.typeMismatch.length + summary.domainMismatch.length
-  return <span className="sellers-bad" title={problems.join('\n')}>⚠ {count} of {count + summary.ok.length}</span>
+  if (count === 0) return <span className="sellers-ok">✓ {summary.ok.length}</span>
+  return (
+    <button type="button" className="sellers-toggle sellers-bad" aria-expanded={expanded} onClick={onToggle}>
+      ⚠ {count} of {count + summary.ok.length}
+    </button>
+  )
 }
 
 /* ── Gutter + editor ──────────────────────────────────────────── */

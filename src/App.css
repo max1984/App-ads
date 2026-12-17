@@ -1115,4 +1115,10 @@
 .sellers-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px 0; }
 .sellers-muted { color: var(--text-muted); }
 .sellers-ok { color: var(--success-color); font-weight: 600; }
-.sellers-bad { color: var(--warning-color); font-weight: 600; cursor: help; }
+.sellers-bad { color: var(--warning-color); font-weight: 600; }
+.sellers-toggle { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline dotted; }
+.sellers-detail td { text-align: left !important; background: var(--bg); color: var(--text); }
+.sellers-detail ul { margin: 0; padding-left: 18px; }
+/* The table scrolls sideways on phones; keep the details pinned to the visible area. */
+.sellers-detail-body { position: sticky; left: 14px; max-width: min(640px, calc(100vw - 64px)); }
+.sellers-detail li { word-break: break-word; }
