@@ -17,5 +17,6 @@ npx wrangler deploy
 `wrangler deploy` prints the worker's URL (`https://app-ads-cors-proxy.<your-subdomain>.workers.dev`).
 Put that URL into `CORS_PROXIES` in `../src/url.js`.
 
-The worker only fetches URLs whose path ends in `/app-ads.txt`, so it can't be
-repurposed as a general open proxy.
+The worker only fetches URLs whose path ends in `/app-ads.txt` or `/sellers.json`
+(the latter for the sellers.json check, with a 25 MB cap instead of 5 MB), so it can't be
+repurposed as a general open proxy. After changing `worker.js`, run `npx wrangler deploy` again.

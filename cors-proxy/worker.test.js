@@ -21,7 +21,7 @@ describe('cors-proxy worker', () => {
     // check would be purely cosmetic for e.g. ftp:// or javascript:// targets.
     const res = await worker.fetch(req('https://proxy.example/?url=ftp://good.com/app-ads.txt'))
     expect(res.status).toBe(400)
-    expect(await res.text()).toBe('Only http/https app-ads.txt paths allowed')
+    expect(await res.text()).toBe('Only http/https app-ads.txt or sellers.json paths allowed')
   })
 
   it('proxies a plain (non-https) http:// target', async () => {
@@ -167,5 +167,42 @@ describe('cors-proxy worker', () => {
     )
     const res = await worker.fetch(req('https://proxy.example/?url=https://good.com/app-ads.txt'))
     expect(res.headers.get('Content-Type')).toBe('text/plain')
+  })
+
+  it('proxies a sellers.json file', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('{"sellers":[]}', { status: 200, headers: { 'content-type': 'application/json' } }))
+    )
+    const res = await worker.fetch(req('https://proxy.example/?url=https://adsystem.com/sellers.json'))
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"sellers":[]}')
+    expect(res.headers.get('Content-Type')).toBe('application/json')
+  })
+
+  it('allows a bigger sellers.json than the app-ads.txt cap, but still caps it', async () => {
+    const tenMb = 'x'.repeat(10 * 1024 * 1024)
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(tenMb, { status: 200 })))
+    const sellers = await worker.fetch(req('https://proxy.example/?url=https://adsystem.com/sellers.json'))
+    expect(sellers.status).toBe(200)
+    const appAds = await worker.fetch(req('https://proxy.example/?url=https://good.com/app-ads.txt'))
+    expect(appAds.status).toBe(502)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('x', { status: 200, headers: { 'content-length': String(26 * 1024 * 1024) } }))
+    )
+    const tooBig = await worker.fetch(req('https://proxy.example/?url=https://adsystem.com/sellers.json'))
+    expect(tooBig.status).toBe(502)
+  })
+
+  it('rejects a redirect that switches from app-ads.txt to sellers.json', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 302, headers: { location: 'https://good.com/sellers.json' } }))
+    )
+    const res = await worker.fetch(req('https://proxy.example/?url=https://good.com/app-ads.txt'))
+    expect(res.status).toBe(502)
+    expect(await res.text()).toBe('Redirect target not allowed')
   })
 })
