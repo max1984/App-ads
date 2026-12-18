@@ -74,7 +74,9 @@ export const VALID_CA_IDS = {
   // District M — seen only with districtm.io in 16 large publishers' app-ads.txt files (checked 2026-12-18) (was labelled Criteo).
   '3fd707be9c4527c3': 'District M',
   // Sharethrough
-  'd53b998a7bd4ecd2': 'Sharethrough',
+  // Sharethrough merged with Equativ; 14 of 16 large publishers' files put Equativ's cert on
+  // sharethrough.com lines too, so both certs count as one company.
+  'd53b998a7bd4ecd2': 'Equativ (Sharethrough)',
   // Sovrn / Lijit
   'fafdf38b16bf6b2b': 'Sovrn / Lijit',
   // TripleLift
@@ -102,7 +104,7 @@ export const VALID_CA_IDS = {
   // Sonobi
   'd1a215d9eb5aee9e': 'Sonobi',
   // Smart AdServer (Equativ)
-  '060d053dcf45cbf3': 'Smart AdServer (Equativ)',
+  '060d053dcf45cbf3': 'Equativ (Smart AdServer)',
   // Adform
   '9f5210a2f0999e32': 'Adform',
   // Yahoo / Verizon Media
@@ -285,7 +287,7 @@ export const VALID_CA_IDS = {
   '29e595b1aeb5904d': 'tapjoy.com',
   '9f375a07da0318ec': 'tappx.com',
   'a64ec5f1692003c1': 'tradplusad.com',
-  '29bc7d05d309e1bc': 'video.unrulymedia.com',
+  '29bc7d05d309e1bc': 'Unruly Media (video.unrulymedia.com)',
   '819580c2afa8a3aa': 'videoshakers.tv',
   '8db795910158017c': 'vistarsagency.com',
   '9009ef0379162448': 'voisetech.com',

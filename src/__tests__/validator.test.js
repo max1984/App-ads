@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, looksLikeContact, SHUT_DOWN_NETWORKS } from '../validator.js'
+import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, VALID_CA_IDS, looksLikeContact, SHUT_DOWN_NETWORKS } from '../validator.js'
 
 const OWNER = 'OWNERDOMAIN=example.com\n'
 
@@ -831,5 +831,25 @@ describe('registry from real publisher files', () => {
   it('treats RhythmOne and Unruly certs as one company', () => {
     const r = validateAdsTxt(OWN + 'video.unrulymedia.com, 1, RESELLER, a670c89d4a324e47')
     expect(r.issues.some(i => /belongs to|not found/.test(i.message))).toBe(false)
+  })
+})
+
+describe('merged companies are not flagged as different', () => {
+  const OWN = 'OWNERDOMAIN=example.com\n'
+  const flagged = (line) => validateAdsTxt(OWN + line).issues.some(i => /belongs to/.test(i.message))
+
+  it('accepts Equativ\'s cert on a sharethrough.com line', () => {
+    expect(flagged('sharethrough.com, 4537, RESELLER, 060d053dcf45cbf3')).toBe(false)
+  })
+
+  it('accepts Unruly\'s other video cert on a video.unrulymedia.com line', () => {
+    expect(flagged('video.unrulymedia.com, 524101463, RESELLER, 29bc7d05d309e1bc')).toBe(false)
+  })
+
+  it('no registry entry is named after a domain that maps to another company', () => {
+    for (const [cert, name] of Object.entries(VALID_CA_IDS)) {
+      const mapped = DOMAIN_TO_CERT[name]
+      if (mapped) expect(mapped, `${cert} named ${name}`).toBe(cert)
+    }
   })
 })
