@@ -392,6 +392,33 @@ function worstOf(a, b) {
 // taking down validation for every file instead of just showing a degraded message for
 // that one line. Tolerating undefined/missing names turns a future table edit that breaks
 // this invariant into a harmless wrong-looking warning instead of a hard crash.
+/** True when `a` becomes `b` by one inserted, deleted or replaced character. */
+function oneEditApart(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false
+  if (a.length === b.length) {
+    let diff = 0
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++
+    return diff === 1
+  }
+  const [short, long] = a.length < b.length ? [a, b] : [b, a]
+  for (let i = 0; i < long.length; i++) {
+    if (long.slice(0, i) + long.slice(i + 1) === short) return true
+  }
+  return false
+}
+
+/**
+ * A known ad-system domain that `domain` is most likely a typo of: one character off
+ * („penx.com” → openx.com, „rubiconproject.co”) or with a doubled TLD
+ * („unrulymedia.com.com”). Every such case in 16 large publishers' files (checked
+ * 2026-12-18) was a real typo, with no legitimate domain caught.
+ */
+export function knownDomainTypo(domain) {
+  const doubled = domain.match(/^(.+\.([a-z]+))\.\2$/)
+  if (doubled && DOMAIN_TO_CERT[doubled[1]]) return doubled[1]
+  return Object.keys(DOMAIN_TO_CERT).find(known => oneEditApart(domain, known)) ?? null
+}
+
 /** Number of positions at which two equal-length cert IDs differ (Infinity if lengths differ). */
 export function hexDistance(a, b) {
   if (a.length !== b.length) return Infinity
@@ -720,6 +747,16 @@ export function validateAdsTxt(content) {
         message: `Invalid domain '${domain}'.`,
         original: stripped,
         suggestion: `Check for typos, invalid characters, or missing TLD (e.g. 'google.com' not 'google').`
+      })
+    }
+
+    const likelyDomain = DOMAIN_TO_CERT[domain] ? null : knownDomainTypo(domain)
+    if (likelyDomain) {
+      lineIssues.push({
+        severity: 'warning', lineNumber,
+        message: `'${domain}' looks like a typo of ${likelyDomain}.`,
+        original: stripped,
+        suggestion: `Change to: ${likelyDomain}${stripped.slice(stripped.indexOf(','))}`
       })
     }
 

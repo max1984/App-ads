@@ -774,3 +774,21 @@ describe('cert typo detection', () => {
     expect(r.issues.some(i => /not found in known TAG registry/.test(i.message))).toBe(true)
   })
 })
+
+describe('domain typo detection', () => {
+  const OWN = 'OWNERDOMAIN=example.com\n'
+  const typo = (line) => validateAdsTxt(OWN + line).issues.find(i => /looks like a typo of/.test(i.message))
+
+  it('catches typos seen in real publisher files and offers the fix', () => {
+    expect(typo('penx.com, 123, DIRECT, 6a698e2ec38604c6').suggestion)
+      .toBe('Change to: openx.com, 123, DIRECT, 6a698e2ec38604c6')
+    expect(typo('rubiconproject.co, 1, RESELLER').message).toMatch(/rubiconproject\.com/)
+    expect(typo('unrulymedia.com.com, 1, DIRECT').message).toMatch(/unrulymedia\.com\./)
+    expect(typo('3across.com, 1, DIRECT').message).toMatch(/33across\.com/)
+  })
+
+  it('leaves known and unrelated domains alone', () => {
+    expect(typo('openx.com, 123, DIRECT')).toBeUndefined()
+    expect(typo('example-network.com, 1, DIRECT')).toBeUndefined()
+  })
+})
