@@ -752,3 +752,25 @@ describe('ironSource, Liftoff and Telaria certs', () => {
     expect(validateAdsTxt('ironsource.com, 1, DIRECT').cleanedContent).toBe('ironsource.com, 1, DIRECT')
   })
 })
+
+describe('cert typo detection', () => {
+  const OWN = 'OWNERDOMAIN=example.com\n'
+
+  it('spots a one-character typo of the known cert and offers the fix', () => {
+    const r = validateAdsTxt(OWN + 'google.com, pub-1, DIRECT, f08c47fec0942fa1')
+    const w = r.issues.find(i => /looks like a typo/.test(i.message))
+    expect(w.severity).toBe('warning')
+    expect(w.suggestion).toBe('Change to: google.com, pub-1, DIRECT, f08c47fec0942fa0')
+  })
+
+  it('also catches two swapped characters', () => {
+    const r = validateAdsTxt(OWN + 'triplelift.com, 1, DIRECT, 6c33edb13117fd68')
+    expect(r.issues.some(i => /looks like a typo of triplelift.com/.test(i.message))).toBe(true)
+  })
+
+  it('leaves an unrelated unknown cert as a plain registry warning', () => {
+    const r = validateAdsTxt(OWN + 'google.com, pub-1, DIRECT, 0123456789abcdef')
+    expect(r.issues.some(i => /looks like a typo/.test(i.message))).toBe(false)
+    expect(r.issues.some(i => /not found in known TAG registry/.test(i.message))).toBe(true)
+  })
+})

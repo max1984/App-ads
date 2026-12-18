@@ -392,6 +392,14 @@ function worstOf(a, b) {
 // taking down validation for every file instead of just showing a degraded message for
 // that one line. Tolerating undefined/missing names turns a future table edit that breaks
 // this invariant into a harmless wrong-looking warning instead of a hard crash.
+/** Number of positions at which two equal-length cert IDs differ (Infinity if lengths differ). */
+export function hexDistance(a, b) {
+  if (a.length !== b.length) return Infinity
+  let d = 0
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++
+  return d
+}
+
 function companyOf(name) {
   // Strip a leading "The " first — 'The Media Grid' and 'The Brave' are unrelated companies
   // that both start with this generic article, so without stripping it, the first-word
@@ -793,6 +801,15 @@ export function validateAdsTxt(content) {
         lineIssues.push({
           severity: 'warning', lineNumber,
           message: `Cert ID '${certId}' belongs to ${VALID_CA_IDS[certId]}, but ${domain} uses ${knownCert} (${VALID_CA_IDS[knownCert]}).`,
+          original: stripped,
+          suggestion: `Change to: ${domain}, ${publisherIdRaw}, ${relationship}, ${knownCert}${extensionData}${inlineComment}`
+        })
+      } else if (knownCert && !VALID_CA_IDS[certId] && hexDistance(certId, knownCert) <= 2) {
+        // One or two characters off the cert this ad system uses — a typo, not another
+        // company's cert. Real publisher files contain exactly these (…fa1 for google.com's …fa0).
+        lineIssues.push({
+          severity: 'warning', lineNumber,
+          message: `Cert ID '${certId}' looks like a typo of ${domain}'s cert ${knownCert} (${VALID_CA_IDS[knownCert]}).`,
           original: stripped,
           suggestion: `Change to: ${domain}, ${publisherIdRaw}, ${relationship}, ${knownCert}${extensionData}${inlineComment}`
         })
