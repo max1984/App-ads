@@ -823,11 +823,22 @@ export function validateAdsTxt(content) {
     if (certId) {
       // Stricter validation: TAG cert IDs must be exactly 16 lowercase hex characters.
       if (!TAG_CERT_REGEX.test(certId)) {
+        // Real files often carry a valid cert with stray characters around it: a trailing
+        // dot, a leading dash, a note in brackets, another number after a space. When a
+        // 16-hex-character ID is in there, offer the cleaned line; a worded note moves into
+        // a '#' comment so it isn't lost.
+        const embedded = certId.match(/(?:^|[^0-9a-f])([0-9a-f]{16})(?![0-9a-f])/)
+        const leftover = embedded ? certId.replace(embedded[1], ' ').replace(/[()[\]\-.,;:\s]+/g, ' ').trim() : ''
+        const note = leftover && /[a-z]{3}/i.test(leftover) && !inlineComment ? ` # ${leftover}` : ''
         lineIssues.push({
           severity: 'error', lineNumber,
-          message: `Cert ID '${certId}' is invalid — TAG cert IDs must be exactly 16 lowercase hex characters.`,
+          message: embedded
+            ? `Cert ID '${certId}' has extra characters around the ID ${embedded[1]}.`
+            : `Cert ID '${certId}' is invalid — TAG cert IDs must be exactly 16 lowercase hex characters.`,
           original: stripped,
-          suggestion: `Verify the cert ID with your ad network or remove it if uncertain.`
+          suggestion: embedded
+            ? `Change to: ${domain}, ${publisherIdRaw}, ${relationship}, ${embedded[1]}${extensionData}${inlineComment}${note}`
+            : `Verify the cert ID with your ad network or remove it if uncertain.`
         })
       } else if (
         knownCert && certId !== knownCert && VALID_CA_IDS[certId] &&

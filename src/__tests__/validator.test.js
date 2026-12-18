@@ -792,3 +792,24 @@ describe('domain typo detection', () => {
     expect(typo('example-network.com, 1, DIRECT')).toBeUndefined()
   })
 })
+
+describe('cert ID with stray characters', () => {
+  const OWN = 'OWNERDOMAIN=example.com\n'
+  const fix = (line) => validateAdsTxt(OWN + line).issues.find(i => /extra characters/.test(i.message))?.suggestion
+
+  it('offers the cleaned cert for the shapes seen in real files', () => {
+    expect(fix('appnexus.com, 1, DIRECT, f5ab79cb980f11d1.')).toBe('Change to: appnexus.com, 1, DIRECT, f5ab79cb980f11d1')
+    expect(fix('openx.com, 1, DIRECT, -6a698e2ec38604c6')).toBe('Change to: openx.com, 1, DIRECT, 6a698e2ec38604c6')
+    expect(fix('openx.com, 1, DIRECT, 6a698e2ec38604c6 559792583')).toBe('Change to: openx.com, 1, DIRECT, 6a698e2ec38604c6')
+  })
+
+  it('keeps a worded note as a comment', () => {
+    expect(fix('pubmatic.com, 1, DIRECT, 5d62403b186f2ace (key account for sea)'))
+      .toBe('Change to: pubmatic.com, 1, DIRECT, 5d62403b186f2ace # key account for sea')
+  })
+
+  it('still reports a cert with no recognisable ID as invalid', () => {
+    const r = validateAdsTxt(OWN + 'openx.com, 1, DIRECT, 6a698e2ec386')
+    expect(r.issues.some(i => /must be exactly 16 lowercase hex/.test(i.message))).toBe(true)
+  })
+})
