@@ -813,3 +813,23 @@ describe('cert ID with stray characters', () => {
     expect(r.issues.some(i => /must be exactly 16 lowercase hex/.test(i.message))).toBe(true)
   })
 })
+
+describe('registry from real publisher files', () => {
+  const OWN = 'OWNERDOMAIN=example.com\n'
+
+  it('recognises widely used certs without filling them in automatically', () => {
+    const r = validateAdsTxt(OWN + 'rtbhouse.com, abc, RESELLER, 4f3b94578e85950c\nrtbhouse.com, def, RESELLER')
+    expect(r.issues.some(i => /not found in known TAG registry/.test(i.message))).toBe(false)
+    expect(r.cleanedContent.split('\n')[2]).toBe('rtbhouse.com, def, RESELLER')
+  })
+
+  it('treats Criteo and The Media Grid certs as one company', () => {
+    const r = validateAdsTxt(OWN + 'themediagrid.com, X1, RESELLER, 9fac4a4a87c2a44f')
+    expect(r.issues.some(i => /belongs to/.test(i.message))).toBe(false)
+  })
+
+  it('treats RhythmOne and Unruly certs as one company', () => {
+    const r = validateAdsTxt(OWN + 'video.unrulymedia.com, 1, RESELLER, a670c89d4a324e47')
+    expect(r.issues.some(i => /belongs to|not found/.test(i.message))).toBe(false)
+  })
+})
