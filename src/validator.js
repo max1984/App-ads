@@ -118,8 +118,12 @@ export const VALID_CA_IDS = {
   '7118c6312e0b7d84': 'AppLovin',
   // IronSource
   'a670e2c36b2c2a9d': 'IronSource',
-  // Unity Ads
-  'c228e6794e811952': 'Unity Ads',
+  // Unity Ads — the DIRECT line in Unity's own docs (com.unity.ads 3.4 manual, "app-ads.txt
+  // support"): `unity3d.com, [Developer ID], DIRECT, 96cabb5fbdde37a7`.
+  '96cabb5fbdde37a7': 'Unity Ads',
+  // Older entry with no source found (kept so files that use it are not flagged as a
+  // different company; "Unity" prefix keeps companyOf() matching the ID above).
+  'c228e6794e811952': 'Unity Ads (unverified)',
   // Fyber / Digital Turbine
   '59c49ff303f41b7f': 'Fyber (Digital Turbine)',
   // MoPub (deprecated)
@@ -212,6 +216,8 @@ export const DOMAIN_TO_CERT = {
   'pubmatic.com':            '5d62403b186f2ace',
   // OpenX
   'openx.com':               '6a698e2ec38604c6',
+  // Unity Ads (source: com.unity.ads 3.4 manual, app-ads.txt support)
+  'unity3d.com':             '96cabb5fbdde37a7',
   // AppNexus / Xandr
   'appnexus.com':            'f5ab79cb980f11d1',
   'xandr.com':               'f5ab79cb980f11d1',

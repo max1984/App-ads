@@ -694,3 +694,21 @@ describe('shut-down networks', () => {
     expect(Object.keys(SHUT_DOWN_NETWORKS)).toContain('mopub.com')
   })
 })
+
+describe('Unity Ads cert', () => {
+  it('fills the cert ID from Unity docs for a unity3d.com line without one', () => {
+    const r = validateAdsTxt('unity3d.com, 12345, DIRECT')
+    expect(r.cleanedContent).toBe('unity3d.com, 12345, DIRECT, 96cabb5fbdde37a7')
+    expect(r.issues.some(i => i.severity === 'filled')).toBe(true)
+  })
+
+  it('accepts the documented line as is', () => {
+    const r = validateAdsTxt('OWNERDOMAIN=example.com\nunity3d.com, 12345, DIRECT, 96cabb5fbdde37a7')
+    expect(r.issues).toEqual([])
+  })
+
+  it('does not call the older Unity cert a different company', () => {
+    const r = validateAdsTxt('unity3d.com, 12345, DIRECT, c228e6794e811952')
+    expect(r.issues.some(i => /belongs to/.test(i.message))).toBe(false)
+  })
+})
