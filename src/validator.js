@@ -194,6 +194,17 @@ export const VALID_CA_IDS = {
   '6c1c00b269ccdfa4': 'Keenkale',
   // xAd / GroundTruth
   '81cbf0a75a5e0e9a': 'xAd / GroundTruth',
+  // Added 2026-12-18 from real data: every one of these appeared with this single cert in
+  // 15–16 of the 16 large game publishers' app-ads.txt files checked (none with another cert).
+  '1a4e959a1b50034a': 'Tremor Video',
+  'feb28ed826dcf532': 'TargetSpot',
+  '59c49fa9598a0117': 'LKQD',
+  'd9c86e5dec870222': 'GothamAds',
+  '2af98acdee0e81ed': 'Connatix',
+  'e108f11b2cdf7d5b': 'Synacor',
+  'e365c871a27c655d': 'SelectMedia',
+  '6c4d5f85197a5b3c': 'MaxMobi',
+  '4f12311e6ed900a3': 'Kubient',
 }
 
 // Domain → cert ID mapping (derived from known TAG certifications)
@@ -341,6 +352,20 @@ export const DOMAIN_TO_CERT = {
   'keenkale.com':            '6c1c00b269ccdfa4',
   // xAd / GroundTruth
   'xad.com':                 '81cbf0a75a5e0e9a',
+  // Added 2026-12-18 from real data: every one of these appeared with this single cert in
+  // 15–16 of the 16 large game publishers' app-ads.txt files checked (none with another cert).
+  'unity.com':             '96cabb5fbdde37a7',
+  'tremorhub.com':         '1a4e959a1b50034a',
+  'targetspot.com':        'feb28ed826dcf532',
+  'lkqd.net':              '59c49fa9598a0117',
+  'gothamads.com':         'd9c86e5dec870222',
+  'connatix.com':          '2af98acdee0e81ed',
+  'synacor.com':           'e108f11b2cdf7d5b',
+  'selectmedia.asia':      'e365c871a27c655d',
+  'max-mobi.com':          '6c4d5f85197a5b3c',
+  'kubient.com':           '4f12311e6ed900a3',
+  'groundtruth.com':       '81cbf0a75a5e0e9a',
+  'aol.com':               'e1a5b5b6e3255540',
 }
 
 const SEVERITY_RANK = { error: 4, warning: 3, duplicate: 2, filled: 1, corrected: 0 }

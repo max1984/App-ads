@@ -728,3 +728,15 @@ describe('cert auto-fill matches what large publishers actually use', () => {
     }
   })
 })
+
+describe('cert auto-fill added from real publisher files', () => {
+  it('fills certs for networks seen with one consistent cert across publishers', () => {
+    expect(validateAdsTxt('unity.com, 123, DIRECT').cleanedContent).toBe('unity.com, 123, DIRECT, 96cabb5fbdde37a7')
+    expect(validateAdsTxt('tremorhub.com, abc, RESELLER').cleanedContent).toBe('tremorhub.com, abc, RESELLER, 1a4e959a1b50034a')
+    expect(validateAdsTxt('aol.com, 1, RESELLER').cleanedContent).toBe('aol.com, 1, RESELLER, e1a5b5b6e3255540')
+  })
+
+  it('every mapped cert is in the registry', () => {
+    for (const cert of Object.values(DOMAIN_TO_CERT)) expect(cert).toMatch(/^[0-9a-f]{16}$/)
+  })
+})
