@@ -740,3 +740,15 @@ describe('cert auto-fill added from real publisher files', () => {
     for (const cert of Object.values(DOMAIN_TO_CERT)) expect(cert).toMatch(/^[0-9a-f]{16}$/)
   })
 })
+
+describe('ironSource, Liftoff and Telaria certs', () => {
+  it('fills the certs these domains use in real files', () => {
+    expect(validateAdsTxt('ironsrc.com, 1, DIRECT').cleanedContent).toBe('ironsrc.com, 1, DIRECT, 79929e88b2ba73bc')
+    expect(validateAdsTxt('liftoff.ai, 1, DIRECT').cleanedContent).toBe('liftoff.ai, 1, DIRECT, c107d686becd2d77')
+    expect(validateAdsTxt('telaria.com, 1, RESELLER').cleanedContent).toBe('telaria.com, 1, RESELLER, 1a4e959a1b50034a')
+  })
+
+  it('no longer invents a cert for ironsource.com', () => {
+    expect(validateAdsTxt('ironsource.com, 1, DIRECT').cleanedContent).toBe('ironsource.com, 1, DIRECT')
+  })
+})

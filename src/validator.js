@@ -38,7 +38,7 @@ export const TOP_NETWORKS = [
   { domain: 'facebook.com',       name: 'Meta Audience Network' },
   { domain: 'inmobi.com',         name: 'InMobi' },
   { domain: 'applovin.com',       name: 'AppLovin' },
-  { domain: 'ironsource.com',     name: 'IronSource' },
+  { domain: 'ironsrc.com',        name: 'ironSource' },
   { domain: 'vungle.com',         name: 'Vungle (Liftoff)' },
   { domain: 'adcolony.com',       name: 'AdColony' },
   { domain: 'chartboost.com',     name: 'Chartboost' },
@@ -121,7 +121,10 @@ export const VALID_CA_IDS = {
   // AppLovin
   '7118c6312e0b7d84': 'AppLovin (unverified)',
   // IronSource
-  'a670e2c36b2c2a9d': 'IronSource',
+  'a670e2c36b2c2a9d': 'IronSource (unverified)',
+  // ironSource — on ironsrc.com lines in 15 of 16 large publishers' files (checked 2026-12-18);
+  // risecodes.com uses the same cert.
+  '79929e88b2ba73bc': 'ironSource (ironsrc.com)',
   // Unity Ads — the DIRECT line in Unity's own docs (com.unity.ads 3.4 manual, "app-ads.txt
   // support"): `unity3d.com, [Developer ID], DIRECT, 96cabb5fbdde37a7`.
   '96cabb5fbdde37a7': 'Unity Ads',
@@ -285,8 +288,11 @@ export const DOMAIN_TO_CERT = {
   'adcolony.com':            '1ad675c9de6b5176',
   // Chartboost and AppLovin: no auto-filled cert — in the same check every one of their lines
   // (67 and 1238) had no cert, and the IDs once mapped here never appeared.
-  // IronSource
-  'ironsource.com':          'a670e2c36b2c2a9d',
+  // ironSource: real files list it as ironsrc.com (not ironsource.com, which never appeared).
+  'ironsrc.com':             '79929e88b2ba73bc',
+  // Liftoff (merged with Vungle) and Telaria (now Tremor) use those companies' certs in the same files.
+  'liftoff.ai':              'c107d686becd2d77',
+  'telaria.com':             '1a4e959a1b50034a',
   // Vungle / Liftoff — checked 2026-12-18 against the app-ads.txt files of 16 large game publishers (king.com, zynga.com, rovio.com, voodoo.io, scopely.com, …): c107d686becd2d77 on all 26 lines (16 files).
   'vungle.com':              'c107d686becd2d77',
   // Fyber (Digital Turbine) — same check: 1ad675c9de6b5176, Digital Turbine's cert (as AdColony's).
