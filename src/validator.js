@@ -56,7 +56,7 @@ export const VALID_CA_IDS = {
   // Meta / Facebook
   'c3e20eee3f780d68': 'Meta (Facebook Audience Network)',
   // Amazon
-  '18e5c4a0b8280590': 'Amazon Publisher Services',
+  '18e5c4a0b8280590': 'Amazon Publisher Services (unverified)',
   // Magnite (formerly Rubicon Project)
   '0bfd66d529a55807': 'Magnite (Rubicon Project)',
   // PubMatic
@@ -109,13 +109,13 @@ export const VALID_CA_IDS = {
   // Unruly Media
   '6f752381ad5ec0e5': 'Unruly Media',
   // AdColony (Digital Turbine)
-  '1ad675c9de6b5176': 'AdColony (Digital Turbine)',
+  '1ad675c9de6b5176': 'Digital Turbine (AdColony, Fyber)',
   // MobFox
   '5529a3d1f59865be': 'MobFox',
   // Chartboost
-  'c09acac31a81d462': 'Chartboost',
+  'c09acac31a81d462': 'Chartboost (unverified)',
   // AppLovin
-  '7118c6312e0b7d84': 'AppLovin',
+  '7118c6312e0b7d84': 'AppLovin (unverified)',
   // IronSource
   'a670e2c36b2c2a9d': 'IronSource',
   // Unity Ads — the DIRECT line in Unity's own docs (com.unity.ads 3.4 manual, "app-ads.txt
@@ -125,11 +125,13 @@ export const VALID_CA_IDS = {
   // different company; "Unity" prefix keeps companyOf() matching the ID above).
   'c228e6794e811952': 'Unity Ads (unverified)',
   // Fyber / Digital Turbine
-  '59c49ff303f41b7f': 'Fyber (Digital Turbine)',
+  '59c49ff303f41b7f': 'Fyber (unverified)',
   // MoPub (deprecated)
   'a2765ed5dbc692ec': 'MoPub (Twitter, deprecated)',
   // Vungle / Liftoff
-  '4c559b06b9b9483b': 'Vungle (Liftoff)',
+  '4c559b06b9b9483b': 'Vungle (unverified)',
+  // Seen on every vungle.com line in large publishers' files (see DOMAIN_TO_CERT).
+  'c107d686becd2d77': 'Vungle (Liftoff)',
   // 33Across
   'bbea06d9c4d2853c': '33Across',
   // Undertone
@@ -207,8 +209,8 @@ export const DOMAIN_TO_CERT = {
   'googleadservices.com':    'f08c47fec0942fa0',
   // Meta
   'facebook.com':            'c3e20eee3f780d68',
-  // Amazon
-  'aps.amazon.com':          '18e5c4a0b8280590',
+  // Amazon: no auto-filled cert — checked 2026-12-18 against the app-ads.txt files of 16 large game publishers (king.com, zynga.com, rovio.com, voodoo.io, scopely.com, …): 106 aps.amazon.com lines carry no
+  // cert at all and 18e5c4a0b8280590 never appears, so it was not safe to add on the user's behalf.
   // Magnite / Rubicon Project
   'rubiconproject.com':      '0bfd66d529a55807',
   'magnite.com':             '0bfd66d529a55807',
@@ -267,16 +269,14 @@ export const DOMAIN_TO_CERT = {
   'uis.mobfox.com':          '5529a3d1f59865be',
   // AdColony
   'adcolony.com':            '1ad675c9de6b5176',
-  // Chartboost
-  'chartboost.com':          'c09acac31a81d462',
-  // AppLovin
-  'applovin.com':            '7118c6312e0b7d84',
+  // Chartboost and AppLovin: no auto-filled cert — in the same check every one of their lines
+  // (67 and 1238) had no cert, and the IDs once mapped here never appeared.
   // IronSource
   'ironsource.com':          'a670e2c36b2c2a9d',
-  // Vungle / Liftoff
-  'vungle.com':              '4c559b06b9b9483b',
-  // Fyber
-  'fyber.com':               '59c49ff303f41b7f',
+  // Vungle / Liftoff — checked 2026-12-18 against the app-ads.txt files of 16 large game publishers (king.com, zynga.com, rovio.com, voodoo.io, scopely.com, …): c107d686becd2d77 on all 26 lines (16 files).
+  'vungle.com':              'c107d686becd2d77',
+  // Fyber (Digital Turbine) — same check: 1ad675c9de6b5176, Digital Turbine's cert (as AdColony's).
+  'fyber.com':               '1ad675c9de6b5176',
   // 33Across
   '33across.com':            'bbea06d9c4d2853c',
   // Yieldmo

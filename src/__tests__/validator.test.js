@@ -712,3 +712,19 @@ describe('Unity Ads cert', () => {
     expect(r.issues.some(i => /belongs to/.test(i.message))).toBe(false)
   })
 })
+
+describe('cert auto-fill matches what large publishers actually use', () => {
+  // Checked 2026-12-18 against the app-ads.txt files of 16 large game publishers.
+  const filled = (line) => validateAdsTxt(line).cleanedContent
+
+  it('fills the certs seen in real files', () => {
+    expect(filled('vungle.com, abc123, DIRECT')).toBe('vungle.com, abc123, DIRECT, c107d686becd2d77')
+    expect(filled('fyber.com, 123, DIRECT')).toBe('fyber.com, 123, DIRECT, 1ad675c9de6b5176')
+  })
+
+  it('adds no cert where real files carry none', () => {
+    for (const line of ['applovin.com, abc, DIRECT', 'chartboost.com, abc, DIRECT', 'aps.amazon.com, abc, DIRECT']) {
+      expect(filled(line)).toBe(line)
+    }
+  })
+})
