@@ -530,9 +530,9 @@ describe('validateAdsTxt — cert ID mismatch', () => {
     }
   )
 
-  it('accepts alternate certs of the same company', () => {
+  it("flags District M's cert on a criteo.com line (it was once mislabelled as Criteo's)", () => {
     const r = validateAdsTxt(OWNER + 'criteo.com, 1, DIRECT, 3fd707be9c4527c3')
-    expect(r.stats.warnings).toBe(0)
+    expect(r.issues.some(i => /belongs to District M/.test(i.message))).toBe(true)
   })
 
   it('does not warn for the expected cert', () => {
@@ -542,9 +542,9 @@ describe('validateAdsTxt — cert ID mismatch', () => {
 })
 
 describe('validateAdsTxt — cert ID mismatch (same company)', () => {
-  it('does not warn when the cert belongs to another product of the same company', () => {
+  it("flags SpotX's cert on a google.com line (it was once mislabelled as a Google cert)", () => {
     const r = validateAdsTxt(OWNER + 'google.com, pub-1, DIRECT, 7842df1d2fe2db34')
-    expect(r.stats.warnings).toBe(0)
+    expect(r.issues.some(i => /belongs to SpotX/.test(i.message))).toBe(true)
   })
 
   it(
@@ -707,9 +707,9 @@ describe('Unity Ads cert', () => {
     expect(r.issues).toEqual([])
   })
 
-  it('does not call the older Unity cert a different company', () => {
+  it("flags Taboola's cert on a unity3d.com line (it was once mislabelled as Unity's)", () => {
     const r = validateAdsTxt('unity3d.com, 12345, DIRECT, c228e6794e811952')
-    expect(r.issues.some(i => /belongs to/.test(i.message))).toBe(false)
+    expect(r.issues.some(i => /belongs to Taboola/.test(i.message))).toBe(true)
   })
 })
 

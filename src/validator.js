@@ -52,7 +52,9 @@ export const TOP_NETWORKS = [
 export const VALID_CA_IDS = {
   // Google
   'f08c47fec0942fa0': 'Google (Authorized Buyers / DFP)',
-  '7842df1d2fe2db34': 'Google AdSense / AdMob / SpotX',
+  // SpotX — seen only with spotx.tv / spotxchange.com in 16 large publishers' app-ads.txt files (checked 2026-12-18);
+  // was labelled as a Google cert, which hid a SpotX cert pasted onto a google.com line.
+  '7842df1d2fe2db34': 'SpotX',
   // Meta / Facebook
   'c3e20eee3f780d68': 'Meta (Facebook Audience Network)',
   // Amazon
@@ -69,14 +71,16 @@ export const VALID_CA_IDS = {
   '50b1c356f2c5c8fc': 'Index Exchange',
   // Criteo
   '9fac4a4a87c2a44f': 'Criteo',
-  '3fd707be9c4527c3': 'Criteo',
+  // District M — seen only with districtm.io in 16 large publishers' app-ads.txt files (checked 2026-12-18) (was labelled Criteo).
+  '3fd707be9c4527c3': 'District M',
   // Sharethrough
   'd53b998a7bd4ecd2': 'Sharethrough',
   // Sovrn / Lijit
   'fafdf38b16bf6b2b': 'Sovrn / Lijit',
   // TripleLift
   '6c33edb13117fd86': 'TripleLift',
-  '6a92c77cfc3d2258': 'TripleLift',
+  // Yieldmo — seen only with yieldmo.com in 16 large publishers' app-ads.txt files (checked 2026-12-18) (was labelled TripleLift).
+  '6a92c77cfc3d2258': 'Yieldmo',
   // Smaato
   '07bcf65f187117b4': 'Smaato',
   // LoopMe
@@ -121,9 +125,8 @@ export const VALID_CA_IDS = {
   // Unity Ads — the DIRECT line in Unity's own docs (com.unity.ads 3.4 manual, "app-ads.txt
   // support"): `unity3d.com, [Developer ID], DIRECT, 96cabb5fbdde37a7`.
   '96cabb5fbdde37a7': 'Unity Ads',
-  // Older entry with no source found (kept so files that use it are not flagged as a
-  // different company; "Unity" prefix keeps companyOf() matching the ID above).
-  'c228e6794e811952': 'Unity Ads (unverified)',
+  // Taboola — seen only with taboola.com in 16 large publishers' app-ads.txt files (checked 2026-12-18) (was labelled Unity Ads).
+  'c228e6794e811952': 'Taboola',
   // Fyber / Digital Turbine
   '59c49ff303f41b7f': 'Fyber (unverified)',
   // MoPub (deprecated)
