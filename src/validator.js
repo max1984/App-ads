@@ -293,6 +293,21 @@ export const VALID_CA_IDS = {
   '9009ef0379162448': 'voisetech.com',
   'c6daee9168853e2d': 'vrtcal.com',
   '03facf30f100112b': 'widesound.io',
+  // Seen with one ad system's domain in 3–4 of 16 large publishers' files (checked 2026-12-19);
+  // recognised only, never filled in automatically.
+  '2b1a2f9cd997fcab': 'adverty.com',
+  '4b0cec5c9072d7d7': 'audiomob.com',
+  'a05085f3142a1ca8': 'epom.com',
+  'a960877e77e58dd6': 'firstimpression.io',
+  '31ac53fec2772a83': 'gammassp.com',
+  '99ca9a2050fa3047': 'jwplayer.com',
+  '7a07b764e0bdb717': 'lightad.com',
+  'aec3f6f87bcd4418': 'novicue.com',
+  '89744fa00d7520a6': 'ogury.com',
+  'e13573517ff1415e': 'rierra-ads.com',
+  'a670c6e1d7e3d3c1': 'rtbhouse.com',
+  'a272bc30660e7ec7': 'screencore.io',
+  '7eced0fa02afc202': 'soundstack.com',
 }
 
 // Domain → cert ID mapping (derived from known TAG certifications)
