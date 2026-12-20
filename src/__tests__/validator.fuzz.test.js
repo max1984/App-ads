@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { validateAdsTxt, compareSnapshots } from '../validator.js'
+import { applyAllFixes, fixLineFor, normalizeLineEndings } from '../output.js'
 
 // Deterministic PRNG (mulberry32) — a fixed seed keeps this test reproducible in CI
 // instead of flaking on whichever random bytes Math.random() happens to produce.
@@ -17,10 +18,12 @@ function makeGenerators(rand) {
   const rnd = (n) => Math.floor(rand() * n)
   const pick = (arr) => arr[rnd(arr.length)]
 
-  const domains = ['google.com', 'example.com', 'foo.com', 'a.b.c.com', '', 'HTTP://Google.com/x', 'exa mple.com', 'sub.domain', '...', 'a'.repeat(300)]
+  // Shapes seen in real publishers' files (domain/cert typos, another company's cert, stray
+  // characters around a valid cert) are mixed in below so the fix properties cover them too.
+  const domains = ['google.com', 'example.com', 'foo.com', 'a.b.c.com', '', 'HTTP://Google.com/x', 'exa mple.com', 'sub.domain', '...', 'a'.repeat(300), 'penx.com', 'unrulymedia.com.com', 'rubiconproject.co', 'openx.com', 'contextweb.com']
   const pubIds = ['pub-123', '', '  ', 'ABC=DEF', 'id,with,comma', 'tab\there']
   const rels = ['DIRECT', 'RESELLER', 'direct', 'weird', 'indirect', '']
-  const certs = ['f08c47fec0942fa0', '', 'XYZ', '0123456789abcdef', 'c3e20eee3f780d68']
+  const certs = ['f08c47fec0942fa0', '', 'XYZ', '0123456789abcdef', 'c3e20eee3f780d68', 'f08c47fec0942fa1', '89ff185a4c4e857c', '6a698e2ec38604c6', 'f5ab79cb980f11d1.', '-6a698e2ec38604c6', '5d62403b186f2ace (note)']
   const vars = ['OWNERDOMAIN', 'MANAGERDOMAIN', 'CONTACT', 'SUBDOMAIN', 'INVENTORYPARTNERDOMAIN', 'WEIRDVAR', 'ownerdomain']
   const seps = [',', ', ', ' ,', ' , ', ',,']
   const lineEnds = ['\n', '\r\n', '\r']
@@ -80,6 +83,18 @@ describe('validateAdsTxt — fuzzing', () => {
       const r1 = validateAdsTxt(content)
       const r2 = validateAdsTxt(r1.cleanedContent)
       expect(r2.cleanedContent).toBe(r1.cleanedContent)
+    }
+  })
+
+  it('„Apply all fixes” leaves nothing more to auto-fix, even when one line needs two fixes', () => {
+    const rand = mulberry32(7)
+    const { randomStructuredFile } = makeGenerators(rand)
+    for (let i = 0; i < 2000; i++) {
+      // The editor normalizes loaded text to LF before any fix runs; do the same here.
+      const content = normalizeLineEndings(randomStructuredFile())
+      const fixed = applyAllFixes(content, validateAdsTxt(content).issues, validateAdsTxt).content
+      const left = validateAdsTxt(fixed).issues.filter(fixLineFor)
+      expect(left.map(x => `${x.message} | ${x.original}`), content).toEqual([])
     }
   })
 

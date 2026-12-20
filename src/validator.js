@@ -551,6 +551,14 @@ function toBareDomain(value) {
   return schemeStripped.split(/[/?#\s,]/)[0].toLowerCase()
 }
 
+// Invisible Unicode spaces removed from the whole file before validation (see the
+// comment inside validateAdsTxt). Exported so the editor's fix guards compare a line
+// with issue.original after the same cleanup, not the raw line that still has them.
+const INVISIBLE_SPACES = /[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/g
+export function stripInvisibleSpaces(text) {
+  return text.replace(INVISIBLE_SPACES, '')
+}
+
 export function validateAdsTxt(content) {
   // Strip every invisible Unicode space character, not just the BOM (U+FEFF).
   // Any of these at the very start of a line is already harmless — each line
@@ -565,7 +573,7 @@ export function validateAdsTxt(content) {
   // reported as "Invalid domain 'exa'" with no hint that an invisible character,
   // not a typo, caused it. (U+2028/U+2029 are included too: they aren't treated
   // as line breaks by the line-splitting below, but they are part of `\s`.)
-  content = content.replace(/[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/g, '')
+  content = stripInvisibleSpaces(content)
   // Normalize CRLF / lone CR so Windows-edited files don't produce mixed line endings in the output.
   const lines = content.split(/\r\n?|\n/)
   const correctedLines = []

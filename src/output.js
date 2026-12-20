@@ -1,4 +1,15 @@
+import { stripInvisibleSpaces } from './validator.js'
+
 const VARIABLE_LINE = /^[A-Za-z]+\s*=/
+
+// The validator splits on CRLF, CR and LF, but every editor action (Apply fix, Remove
+// line, Jump to line, sorting) splits on LF. A file with old Mac CR-only endings was
+// validated line by line while none of its fixes could land, so loaded text is
+// normalized to LF once, on the way into the editor. (A textarea does the same to typed
+// or pasted text by itself.)
+export function normalizeLineEndings(text) {
+  return text.replace(/\r\n?/g, '\n')
+}
 
 // Sorts cleaned output A–Z while keeping file structure intact: comments/blank lines
 // first, then variable declarations (OWNERDOMAIN=… etc.) in original order, then records.
@@ -56,6 +67,14 @@ export function sortRecordsForExport(records) {
 
 // The replacement line an issue offers as an auto-fix, or null. validator.js emits
 // auto-applicable suggestions only in the "Change to: <line>" form.
+// True when line `n` (1-based) still reads what `issue` was raised against. The issue
+// list can lag behind the editor by one debounce, so every fix and removal checks this
+// first instead of overwriting whatever line now sits at that index.
+export function lineMatchesIssue(lines, issue) {
+  const n = issue?.lineNumber
+  return n > 0 && n <= lines.length && stripInvisibleSpaces(lines[n - 1]).trim() === issue.original
+}
+
 export function fixLineFor(issue) {
   return issue?.suggestion?.match(/Change to: (.+)$/)?.[1] ?? null
 }
@@ -64,15 +83,28 @@ export function fixLineFor(issue) {
 // button: a fix lands only if its line still reads exactly what the issue was raised
 // against (the issue list can lag behind the editor by one debounce). If two issues
 // point at the same line, the first one wins, so one edit never overwrites another.
-export function applyAllFixes(content, issues) {
+// A line can need two fixes (a mistyped domain and stray characters around the cert),
+// so with `revalidate` the pass repeats on the fresh issues until nothing more applies.
+export function applyAllFixes(content, issues, revalidate = null, maxRounds = 5) {
+  let applied = 0
+  for (let round = 0; round < maxRounds; round++) {
+    const pass = applyFixesOnce(content, issues)
+    content = pass.content
+    applied += pass.applied
+    if (!revalidate || pass.applied === 0) break
+    issues = revalidate(content).issues
+  }
+  return { content, applied }
+}
+
+function applyFixesOnce(content, issues) {
   const lines = content.split('\n')
   const touched = new Set()
   let applied = 0
   for (const issue of issues) {
     const fix = fixLineFor(issue)
     const n = issue.lineNumber
-    if (!fix || !(n > 0) || n > lines.length || touched.has(n)) continue
-    if (lines[n - 1].trim() !== issue.original) continue
+    if (!fix || touched.has(n) || !lineMatchesIssue(lines, issue)) continue
     lines[n - 1] = fix
     touched.add(n)
     applied++
@@ -84,9 +116,8 @@ export function applyAllFixes(content, issues) {
 // applyAllFixes. Returns the new content, or null when the line no longer matches.
 export function removeIssueLine(content, issue) {
   const lines = content.split('\n')
-  const n = issue?.lineNumber
-  if (!(n > 0) || n > lines.length || lines[n - 1].trim() !== issue.original) return null
-  lines.splice(n - 1, 1)
+  if (!lineMatchesIssue(lines, issue)) return null
+  lines.splice(issue.lineNumber - 1, 1)
   return lines.join('\n')
 }
 

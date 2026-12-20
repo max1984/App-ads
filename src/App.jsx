@@ -2,7 +2,7 @@ import { Fragment, useState, useRef, useCallback, useEffect, useMemo, forwardRef
 import { validateAdsTxt, TOP_NETWORKS, DOMAIN_TO_CERT, compareSnapshots, formatRecordLine, computeHealthScore } from './validator'
 import { normalizeAdsTxtUrl, fetchFromUrl } from './url'
 import { parseSellersJson, summarizeDomainSellers, sellersJsonUrl } from './sellers'
-import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine, summarizeByNetwork, hasHighResellerRatio } from './output'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, normalizeLineEndings, lineMatchesIssue, removeIssueLine, summarizeByNetwork, hasHighResellerRatio } from './output'
 import { batchResultsToCsv, summarizeBatch } from './batch'
 import { decodeShare, buildShareUrl, copyText } from './share'
 import { loadVersions, persistVersions, mergeImportedVersions, MAX_VERSIONS } from './versions'
@@ -194,8 +194,9 @@ export default function App() {
       // this file if this decode logic is ever moved later in the
       // component's lifecycle (e.g. behind a button instead of on mount).
       clearTimeout(validateTimerRef.current)
-      setInput(decoded)
-      setResult(validateAdsTxt(decoded))
+      const text = normalizeLineEndings(decoded)
+      setInput(text)
+      setResult(validateAdsTxt(text))
     } else {
       setShareError(true)
     }
@@ -252,7 +253,8 @@ export default function App() {
     validateTimerRef.current = setTimeout(() => setResult(validateAdsTxt(text)), 300)
   }, [])
 
-  const loadText = useCallback((text) => {
+  const loadText = useCallback((raw) => {
+    const text = normalizeLineEndings(raw)
     // Without this, a debounced re-validation from handleInputChange that's
     // still pending (the user typed, then within 300ms loaded a file/URL/
     // version/batch result instead of waiting) fires moments later and
@@ -688,10 +690,9 @@ export default function App() {
     // current. Blindly overwriting lines[issue.lineNumber - 1] in that case
     // clobbers whatever unrelated line now sits at that index. Only apply when
     // the line is still exactly what the issue was raised against.
-    if (
-      issue.lineNumber > 0 && issue.lineNumber <= lines.length &&
-      lines[issue.lineNumber - 1].trim() === issue.original
-    ) {
+    // (lineMatchesIssue also ignores invisible spaces the validator strips, e.g. an NBSP
+    // pasted from a web page, which issue.original no longer contains.)
+    if (lineMatchesIssue(lines, issue)) {
       lines[issue.lineNumber - 1] = fixLine
       const newInput = lines.join('\n')
       setInput(newInput)
@@ -712,7 +713,7 @@ export default function App() {
 
   const handleApplyAllFixes = useCallback(() => {
     if (!result) return
-    const { content, applied } = applyAllFixes(input, result.issues)
+    const { content, applied } = applyAllFixes(input, result.issues, validateAdsTxt)
     if (applied === 0) return
     setInput(content)
     clearTimeout(validateTimerRef.current)

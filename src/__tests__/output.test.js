@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, removeIssueLine, summarizeByNetwork, hasHighResellerRatio } from '../output.js'
+import { validateAdsTxt } from '../validator.js'
+import { sortCleanedOutput, sortRecordsForExport, fixLineFor, applyAllFixes, normalizeLineEndings, removeIssueLine, summarizeByNetwork, hasHighResellerRatio } from '../output.js'
 
 describe('sortCleanedOutput', () => {
   it('keeps comments first, variables next, then sorted records', () => {
@@ -97,6 +98,28 @@ describe('applyAllFixes', () => {
   it('ignores issues without a fix and out-of-range line numbers', () => {
     const issues = [{ lineNumber: 1, original: 'a', suggestion: 'Remove this line' }, fix(0, 'a', 'X'), fix(9, 'a', 'X')]
     expect(applyAllFixes('a', issues)).toEqual({ content: 'a', applied: 0 })
+  })
+
+  it('with a validator, fixes both a mistyped domain and stray cert characters on one line', () => {
+    const content = 'penx.com, pub-1, DIRECT, -6a698e2ec38604c6'
+    const once = applyAllFixes(content, validateAdsTxt(content).issues)
+    expect(once.content).toBe('openx.com, pub-1, DIRECT, -6a698e2ec38604c6')
+    const full = applyAllFixes(content, validateAdsTxt(content).issues, validateAdsTxt)
+    expect(full).toEqual({ content: 'openx.com, pub-1, DIRECT, 6a698e2ec38604c6', applied: 2 })
+  })
+
+  it('fixes land in a CR-only file once its line endings are normalized', () => {
+    const content = normalizeLineEndings('google.com, pub-1, indirect\rcontextweb.com, 1, DIRECT\r\nopenx.com, 2, DIRECT')
+    expect(content).toBe('google.com, pub-1, indirect\ncontextweb.com, 1, DIRECT\nopenx.com, 2, DIRECT')
+    const r = applyAllFixes(content, validateAdsTxt(content).issues, validateAdsTxt)
+    expect(r.applied).toBeGreaterThan(0)
+    expect(r.content.split('\n')[0]).toMatch(/^google\.com, pub-1, RESELLER/)
+  })
+
+  it('applies a fix to a line with an NBSP inside, which issue.original no longer has', () => {
+    const content = 'exa\u00a0mple.com, pub-1, indirect'
+    const r = applyAllFixes(content, validateAdsTxt(content).issues)
+    expect(r).toEqual({ content: 'example.com, pub-1, RESELLER', applied: 1 })
   })
 
   it('fixLineFor returns null without a Change to: suggestion', () => {
