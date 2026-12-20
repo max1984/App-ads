@@ -524,6 +524,19 @@ export function hexDistance(a, b) {
   return d
 }
 
+/** Levenshtein distance (insertions, deletions, substitutions) between two short strings. */
+export function editDistance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    prev = cur
+  }
+  return prev[b.length]
+}
+
 function companyOf(name) {
   // Strip a leading "The " first — 'The Media Grid' and 'The Brave' are unrelated companies
   // that both start with this generic article, so without stripping it, the first-word
@@ -946,14 +959,21 @@ export function validateAdsTxt(content) {
         const embedded = certId.match(/(?:^|[^0-9a-f])([0-9a-f]{16})(?![0-9a-f])/)
         const leftover = embedded ? certId.replace(embedded[1], ' ').replace(/[()[\]\-.,;:\s]+/g, ' ').trim() : ''
         const note = leftover && /[a-z]{3}/i.test(leftover) && !inlineComment ? ` # ${leftover}` : ''
+        // A hex ID one or two characters short or long of this ad system's own cert is a
+        // copy slip (real files carry rubiconproject.com …a5580 and inmobi.com …ca9d0), so
+        // offer that cert. Only this domain's cert: never one of another company.
+        const nearKnown = !embedded && knownCert && /^[0-9a-f]{12,20}$/.test(certId) && editDistance(certId, knownCert) <= 2
+        const fixCert = embedded ? embedded[1] : nearKnown ? knownCert : null
         lineIssues.push({
           severity: 'error', lineNumber,
           message: embedded
             ? `Cert ID '${certId}' has extra characters around the ID ${embedded[1]}.`
-            : `Cert ID '${certId}' is invalid — TAG cert IDs must be exactly 16 lowercase hex characters.`,
+            : nearKnown
+              ? `Cert ID '${certId}' is invalid — it looks like ${domain}'s cert ${knownCert} with ${certId.length < 16 ? 'characters missing' : 'extra characters'}.`
+              : `Cert ID '${certId}' is invalid — TAG cert IDs must be exactly 16 lowercase hex characters.`,
           original: stripped,
-          suggestion: embedded
-            ? `Change to: ${domain}, ${publisherIdRaw}, ${relationship}, ${embedded[1]}${extensionData}${inlineComment}${note}`
+          suggestion: fixCert
+            ? `Change to: ${domain}, ${publisherIdRaw}, ${relationship}, ${fixCert}${extensionData}${inlineComment}${embedded ? note : ''}`
             : `Verify the cert ID with your ad network or remove it if uncertain.`
         })
       } else if (

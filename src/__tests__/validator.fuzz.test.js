@@ -23,7 +23,7 @@ function makeGenerators(rand) {
   const domains = ['google.com', 'example.com', 'foo.com', 'a.b.c.com', '', 'HTTP://Google.com/x', 'exa mple.com', 'sub.domain', '...', 'a'.repeat(300), 'penx.com', 'unrulymedia.com.com', 'rubiconproject.co', 'openx.com', 'contextweb.com']
   const pubIds = ['pub-123', '', '  ', 'ABC=DEF', 'id,with,comma', 'tab\there']
   const rels = ['DIRECT', 'RESELLER', 'direct', 'weird', 'indirect', '']
-  const certs = ['f08c47fec0942fa0', '', 'XYZ', '0123456789abcdef', 'c3e20eee3f780d68', 'f08c47fec0942fa1', '89ff185a4c4e857c', '6a698e2ec38604c6', 'f5ab79cb980f11d1.', '-6a698e2ec38604c6', '5d62403b186f2ace (note)']
+  const certs = ['f08c47fec0942fa0', '', 'XYZ', '0123456789abcdef', 'c3e20eee3f780d68', 'f08c47fec0942fa1', '89ff185a4c4e857c', '6a698e2ec38604c6', 'f5ab79cb980f11d1.', '-6a698e2ec38604c6', '5d62403b186f2ace (note)', '0bfd66d529a5580', '83e75a7ae333ca9d0']
   const vars = ['OWNERDOMAIN', 'MANAGERDOMAIN', 'CONTACT', 'SUBDOMAIN', 'INVENTORYPARTNERDOMAIN', 'WEIRDVAR', 'ownerdomain']
   const seps = [',', ', ', ' ,', ' , ', ',,']
   const lineEnds = ['\n', '\r\n', '\r']

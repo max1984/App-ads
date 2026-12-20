@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, VALID_CA_IDS, looksLikeContact, SHUT_DOWN_NETWORKS } from '../validator.js'
+import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, VALID_CA_IDS, looksLikeContact, SHUT_DOWN_NETWORKS, editDistance } from '../validator.js'
 
 const OWNER = 'OWNERDOMAIN=example.com\n'
 
@@ -772,6 +772,38 @@ describe('cert typo detection', () => {
     const r = validateAdsTxt(OWN + 'google.com, pub-1, DIRECT, 0123456789abcdef')
     expect(r.issues.some(i => /looks like a typo/.test(i.message))).toBe(false)
     expect(r.issues.some(i => /not found in known TAG registry/.test(i.message))).toBe(true)
+  })
+})
+
+describe('cert one or two characters short or long of the known cert', () => {
+  const OWN = 'OWNERDOMAIN=example.com\n'
+  const fixFor = (line) => validateAdsTxt(OWN + line).issues.find(i => /is invalid/.test(i.message))
+
+  // Shapes from real publisher files (8 files carry the truncated Rubicon cert).
+  it.each([
+    ['rubiconproject.com, 1, RESELLER, 0bfd66d529a5580', 'rubiconproject.com, 1, RESELLER, 0bfd66d529a55807', /characters missing/],
+    ['smartadserver.com, 1, RESELLER, 060d053dc45cbf3', 'smartadserver.com, 1, RESELLER, 060d053dcf45cbf3', /characters missing/],
+    ['inmobi.com, 1, RESELLER, 83e75a7ae333ca9d0', 'inmobi.com, 1, RESELLER, 83e75a7ae333ca9d', /extra characters/],
+    ['sharethrough.com, 1, DIRECT, d53b998a7bd4ecd12 # x', 'sharethrough.com, 1, DIRECT, d53b998a7bd4ecd2 # x', /extra characters/],
+  ])('%s → known cert', (line, fixed, wording) => {
+    const e = fixFor(line)
+    expect(e.severity).toBe('error')
+    expect(e.message).toMatch(wording)
+    expect(e.suggestion).toBe(`Change to: ${fixed}`)
+  })
+
+  it('keeps the plain error when the ID is too far off, too short, or the domain has no known cert', () => {
+    expect(fixFor('pubmatic.com, 1, RESELLER, 5d62403b186f2').suggestion).toMatch(/^Verify/)
+    expect(fixFor('appnexus.com, 1, RESELLER, 3703').suggestion).toMatch(/^Verify/)
+    expect(fixFor('example-ssp.com, 1, RESELLER, 0bfd66d529a5580').suggestion).toMatch(/^Verify/)
+  })
+
+  it('editDistance counts insertions, deletions and substitutions', () => {
+    expect(editDistance('abc', 'abc')).toBe(0)
+    expect(editDistance('abc', 'ab')).toBe(1)
+    expect(editDistance('abc', 'axbc')).toBe(1)
+    expect(editDistance('abc', 'xyz')).toBe(3)
+    expect(editDistance('', 'abc')).toBe(3)
   })
 })
 
