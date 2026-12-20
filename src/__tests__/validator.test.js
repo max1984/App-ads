@@ -853,3 +853,18 @@ describe('merged companies are not flagged as different', () => {
     }
   })
 })
+
+describe('domain typo with another company\'s cert', () => {
+  it('does not auto-fix a domain when the cert points to a different network', () => {
+    const r = validateAdsTxt('OWNERDOMAIN=example.com\nunrulymedia.com.com, 3218195319, RESELLER, 89ff185a4c4e857c')
+    const w = r.issues.find(i => /looks like a typo of unrulymedia\.com/.test(i.message))
+    expect(w.message).toMatch(/cert belongs to PulsePoint/)
+    expect(w.suggestion).not.toMatch(/^Change to:/)
+  })
+
+  it('still auto-fixes when the cert matches the guessed domain', () => {
+    const r = validateAdsTxt('OWNERDOMAIN=example.com\npenx.com, 540298543, RESELLER, 6a698e2ec38604c6')
+    expect(r.issues.find(i => /looks like a typo of openx\.com/.test(i.message)).suggestion)
+      .toBe('Change to: openx.com, 540298543, RESELLER, 6a698e2ec38604c6')
+  })
+})

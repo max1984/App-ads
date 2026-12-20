@@ -849,11 +849,22 @@ export function validateAdsTxt(content) {
 
     const likelyDomain = DOMAIN_TO_CERT[domain] ? null : knownDomainTypo(domain)
     if (likelyDomain) {
+      // If the line's own cert belongs to a different company than the guessed domain, the
+      // line may really be for that other network (e.g. „unrulymedia.com.com” carrying
+      // PulsePoint's cert). Auto-fixing the domain would then chain into a second „fix” of
+      // the cert, so point it out and let the user decide instead.
+      const certOwner = VALID_CA_IDS[rawCertLower]
+      const guessedOwner = VALID_CA_IDS[DOMAIN_TO_CERT[likelyDomain]]
+      const conflicting = certOwner && guessedOwner && companyOf(certOwner) !== companyOf(guessedOwner)
       lineIssues.push({
         severity: 'warning', lineNumber,
-        message: `'${domain}' looks like a typo of ${likelyDomain}.`,
+        message: conflicting
+          ? `'${domain}' looks like a typo of ${likelyDomain}, but its cert belongs to ${certOwner}.`
+          : `'${domain}' looks like a typo of ${likelyDomain}.`,
         original: stripped,
-        suggestion: `Change to: ${likelyDomain}${stripped.slice(stripped.indexOf(','))}`
+        suggestion: conflicting
+          ? `Check which ad system this line is for: ${likelyDomain} uses ${guessedOwner}'s cert, the line carries ${certOwner}'s.`
+          : `Change to: ${likelyDomain}${stripped.slice(stripped.indexOf(','))}`
       })
     }
 
