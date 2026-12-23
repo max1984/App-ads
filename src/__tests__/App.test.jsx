@@ -100,12 +100,13 @@ describe('App', () => {
       render(<App />)
       typeInput('OWNERDOMAIN=example.com\nGoogle.com, pub-1, direct')
       fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+      vi.useFakeTimers()
       fireEvent.click(screen.getByRole('button', { name: 'Download .txt' }))
+      // Still alive while someone answers Safari's "Do you want to download?" on iOS.
+      vi.advanceTimersByTime(30000)
       expect(revokeSpy).not.toHaveBeenCalled()
-      return new Promise(resolve => setTimeout(() => {
-        expect(revokeSpy).toHaveBeenCalledWith('blob:fake')
-        resolve()
-      }, 0))
+      vi.advanceTimersByTime(30000)
+      expect(revokeSpy).toHaveBeenCalledWith('blob:fake')
     }
   )
 
@@ -506,6 +507,20 @@ describe('App — accessibility', () => {
       expect(editor.selectionEnd).toBe(28)
     }
   )
+
+  it('brings the editor into view when jumping from the issues list below it', () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      render(<App />)
+      typeInput('OWNERDOMAIN=a.com\nfoo.com, 1')
+      fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+      fireEvent.click(screen.getByTitle('Jump to this line in the editor'))
+      expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByLabelText('app-ads.txt input'))
+    } finally {
+      delete Element.prototype.scrollIntoView
+    }
+  })
 
   it(
     'regression: the Changes panel\'s per-row "jump to line" button must announce which line it ' +
@@ -954,6 +969,16 @@ describe('App — file loading', () => {
 })
 
 describe('App — share links', () => {
+  it('opens a share link in a tab that already shows the validator', async () => {
+    const { encodeShare } = await import('../share.js')
+    render(<App />)
+    typeInput('old.com, 1, DIRECT')
+    window.location.hash = `#${encodeShare('shared.com, 2, DIRECT')}`
+    fireEvent(window, new HashChangeEvent('hashchange'))
+    expect(screen.getByLabelText('app-ads.txt input').value).toBe('shared.com, 2, DIRECT')
+    expect(window.location.hash).toBe('')
+  })
+
   afterEach(() => {
     window.history.replaceState(null, '', window.location.pathname)
   })

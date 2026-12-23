@@ -68,6 +68,8 @@ function formatVersionTime(ts) {
   return new Date(ts).toLocaleDateString()
 }
 
+const REVOKE_AFTER_MS = 60000
+
 function downloadFile(content, filename, type) {
   const url = URL.createObjectURL(new Blob([content], { type }))
   const a = document.createElement('a')
@@ -75,9 +77,9 @@ function downloadFile(content, filename, type) {
   // a.click() only *triggers* the download — some browsers (notably older
   // Firefox/Safari) read the blob asynchronously, so revoking the object
   // URL on the very next line can race the read and silently abort the
-  // download. Deferring to a macrotask lets the browser actually start
-  // reading first.
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  // download. Safari on iOS first asks whether to download at all and reads
+  // the blob only after the answer, so leave it alive for a while.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS)
 }
 
 // BUG-05 FIX: semaphore to cap batch concurrency at 5
@@ -175,33 +177,6 @@ export default function App() {
     persistDarkMode(darkMode)
   }, [darkMode])
 
-  useEffect(() => {
-    const hash = window.location.hash.slice(1)
-    if (!hash) return
-    const decoded = decodeShare(hash)
-    // Clear the hash whether decoding succeeded or not — previously this
-    // only happened on success, so a corrupted/truncated share link (a
-    // copy-paste mishap, a chat client that wraps or trims long URLs) left
-    // nothing happening at all: no content loaded, no indication the link
-    // was broken, and the same dead hash still sitting in the address bar
-    // for the next reload or re-share to fail on again just the same way.
-    history.replaceState(null, '', window.location.pathname)
-    if (decoded) {
-      // Harmless today (this effect's empty deps array means it only ever
-      // runs once, on mount, before any keystroke could have armed
-      // handleInputChange's debounce timer) — kept anyway so this doesn't
-      // silently become the same stale-debounce race fixed elsewhere in
-      // this file if this decode logic is ever moved later in the
-      // component's lifecycle (e.g. behind a button instead of on mount).
-      clearTimeout(validateTimerRef.current)
-      const text = normalizeLineEndings(decoded)
-      setInput(text)
-      setResult(validateAdsTxt(text))
-    } else {
-      setShareError(true)
-    }
-  }, [])
-
   // BUG-01 FIX: also reset issueFilter when result changes
   useEffect(() => {
     setCollapsedIssues(new Set())
@@ -293,6 +268,27 @@ export default function App() {
     // directly." on screen under the now-valid, successfully-loaded content.
     setUrlError('')
   }, [])
+
+  // Share links: on load, and also when one is opened in a tab that already
+  // shows the validator. Only the hash changes then, so the page doesn't
+  // reload, and the link used to do nothing at all.
+  useEffect(() => {
+    const openShared = () => {
+      const hash = window.location.hash.slice(1)
+      if (!hash) return
+      const decoded = decodeShare(hash)
+      // Clear the hash whether decoding succeeded or not — otherwise a
+      // corrupted/truncated share link (a copy-paste mishap, a chat client
+      // that wraps or trims long URLs) stays in the address bar for the next
+      // reload or re-share to fail on again just the same way.
+      history.replaceState(null, '', window.location.pathname)
+      if (decoded) loadText(decoded)
+      else setShareError(true)
+    }
+    openShared()
+    window.addEventListener('hashchange', openShared)
+    return () => window.removeEventListener('hashchange', openShared)
+  }, [loadText])
 
   const loadFile = useCallback((file, notice) => {
     if (!file) return
@@ -1563,7 +1559,12 @@ const GutterEditor = forwardRef(function GutterEditor({
       for (let i = 0; i < lineNum - 1 && i < lines.length; i++) offset += lines[i].length + 1
       const lineLength = lines[lineNum - 1]?.length ?? 0
       textareaRef.current.setSelectionRange(offset, offset + lineLength)
-      textareaRef.current.focus()
+      textareaRef.current.focus({ preventScroll: true })
+      // The link that was clicked sits in a panel below, often a screen or more
+      // away: bring the editor itself into view too, then the line inside it.
+      textareaRef.current.scrollIntoView?.({ block: 'nearest' })
+      textareaRef.current.scrollTop = target
+      textareaRef.current.scrollLeft = 0
     }
   }), [value])
 
@@ -1583,6 +1584,8 @@ const GutterEditor = forwardRef(function GutterEditor({
         aria-label={ariaLabel}
         readOnly={readOnly}
         spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
         wrap="off"
         onKeyDown={e => {
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {

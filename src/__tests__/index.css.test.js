@@ -79,3 +79,22 @@ describe('index.css — severity text colors meet WCAG AA contrast on their chip
     expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+// jsdom has no layout, so the App tests cannot see this: the gutter renders one
+// element per line, and with only a min-height it stretched the editor to the
+// length of the file. Nothing scrolled inside it, so "jump to line" did nothing.
+describe('App.css — long content scrolls instead of stretching or squashing', () => {
+  const appCss = readFileSync(fileURLToPath(new URL('../App.css', import.meta.url)), 'utf-8')
+  const wrap = appCss.match(/\.gutter-wrap\s*\{([^}]*)\}/s)?.[1] ?? ''
+
+  it('gives the editor wrapper a definite height', () => {
+    expect(wrap).toMatch(/[^-]height:\s*clamp\(/)
+    expect(wrap).toMatch(/overflow:\s*hidden/)
+  })
+
+  // A flex column with a max-height shrinks children that hide their overflow.
+  it('does not let issue cards shrink inside the scrolling list', () => {
+    const issue = appCss.match(/\n\.issue\s*\{([^}]*)\}/s)?.[1] ?? ''
+    expect(issue).toMatch(/flex-shrink:\s*0/)
+  })
+})

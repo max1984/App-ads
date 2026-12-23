@@ -176,9 +176,12 @@
 /* ── Gutter + editor ─────────────────────────────────────────── */
 .gutter-wrap {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   overflow: hidden;
-  min-height: 360px;
+  /* A definite height, not just a minimum: the gutter has one element per line, so without it the
+     editor grew to the length of the file. A 300-line file made the page 7,700 px tall, nothing
+     scrolled inside the editor and "jump to line" had no visible effect. */
+  height: clamp(360px, 65vh, 900px);
 }
 
 .gutter {
@@ -187,7 +190,9 @@
   overflow: hidden;
   background: var(--gutter-base);
   border-right: 1px solid var(--border);
-  padding-top: 14px;
+  /* The bottom padding lets the numbers scroll at least as far as the textarea, whose own padding
+     and horizontal scrollbar otherwise leave them a line behind at the end of the file. */
+  padding: 14px 0 40px;
   user-select: none;
 }
 
@@ -389,6 +394,10 @@
 
 /* ── Issue card ──────────────────────────────────────────────── */
 .issue {
+  /* .issues-list is a flex column with a max-height, and `overflow: hidden` lets a flex item shrink
+     to nothing: from 4-5 issues up the cards were squashed (10 px each at 30) instead of the
+     list scrolling. */
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: 7px;
   overflow: hidden;
@@ -1126,3 +1135,9 @@
 /* The table scrolls sideways on phones; keep the details pinned to the visible area. */
 .sellers-detail-body { position: sticky; left: 14px; max-width: min(640px, calc(100vw - 64px)); }
 .sellers-detail li { word-break: break-word; }
+
+/* Last in the file so it wins over each field's own size. */
+/* iOS zooms the page in when a field under 16 px gets focus. */
+@media (pointer: coarse) {
+  .editor, .url-input, .batch-textarea, .issues-search { font-size: 16px; }
+}
