@@ -1181,6 +1181,7 @@ export default function App() {
                   // inner spans are hidden from the accessibility tree so this label
                   // isn't read twice.
                   <span
+                    role="img"
                     className={`health-badge health-${health.grade.toLowerCase()}`}
                     title="File quality score: −10 per error, −3 per warning, −2 per duplicate"
                     aria-label={`File quality score: grade ${health.grade}, ${health.score} out of 100`}
@@ -1346,7 +1347,7 @@ export default function App() {
                     // Only the "missing" items are actually interactive (click to copy a
                     // template line) — a <div onClick> there was unreachable by keyboard
                     // and inoperable via Enter/Space, the same class of gap already fixed
-                    // elsewhere in this file (see "BUG-09 FIX" below) for issue-top.
+                    // elsewhere in this file for the issue cards.
                     if (present) {
                       return <div key={n.domain} className="coverage-item present">{content}</div>
                     }
@@ -1724,35 +1725,12 @@ function IssueCard({ issue, expanded, onToggle, onJumpToLine, onApplyFix, onRemo
 
   return (
     <div className={`issue issue-${meta.cls}`}>
-      {/* BUG-09 FIX: keyboard-accessible toggle. This can't be a real <button>
-          itself: it has to contain the "jump to line" button below, and the
-          HTML spec forbids interactive/tabindex descendants inside <button>
-          (a role="button" span nested in a real <button> is invalid and can
-          leave the inner control unreachable for keyboard/AT users) — same
-          role="button" + tabIndex + key-handling substitute as PieceRow's
-          piece-selection row in rozkroj, just on the outer element instead. */}
-      <div
-        className="issue-top"
-        role="button"
-        tabIndex={0}
-        onClick={onToggle}
-        onKeyDown={e => {
-          // Keydown bubbles, so without this check, pressing Enter/Space
-          // while focus is on the nested "Jump to this line" <button> above
-          // also fired HERE (toggling the card) in addition to — and via
-          // preventDefault, INSTEAD of — the real button's own native
-          // Enter/Space-activates-click behavior. The mouse-click equivalent
-          // of this is already guarded (the inner button's onClick calls
-          // e.stopPropagation()); this is the keydown counterpart, checked
-          // on the outer element instead since a real <button> shouldn't
-          // need a hand-rolled onKeyDown of its own.
-          if (e.target !== e.currentTarget) return
-          if (e.key !== 'Enter' && e.key !== ' ') return
-          e.preventDefault()
-          onToggle()
-        }}
-        aria-expanded={expanded}
-      >
+      {/* The whole row toggles the card for a pointer; for keyboards and screen
+          readers the arrow at the end is a real button (its click bubbles up to
+          the row). The row can't have a button role itself: it contains the
+          "jump to line" button, and screen readers don't expose controls that
+          are nested in a button. */}
+      <div className="issue-top" onClick={onToggle}>
         <div className="issue-left">
           <span className={`badge badge-${meta.cls}`}>{meta.label}</span>
           {issue.lineNumber > 0 && (
@@ -1767,7 +1745,14 @@ function IssueCard({ issue, expanded, onToggle, onJumpToLine, onApplyFix, onRemo
           )}
           <span className="issue-message">{issue.message}</span>
         </div>
-        <span className="issue-toggle">{expanded ? '▲' : '▼'}</span>
+        <button
+          type="button"
+          className="issue-toggle"
+          aria-expanded={expanded}
+          aria-label={`Details: ${issue.message}`}
+        >
+          {expanded ? '▲' : '▼'}
+        </button>
       </div>
       {expanded && (issue.original || issue.suggestion) && (
         <div className="issue-body">

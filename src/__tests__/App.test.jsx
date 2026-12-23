@@ -433,60 +433,31 @@ describe('App — accessibility', () => {
     }
   )
 
-  it('exposes an issue\'s "jump to line" link as a real nested button, and its parent toggle as a keyboard-operable role=button', () => {
+  it('an issue card is opened and closed by its own button, a click anywhere on the row, but not by "jump to line"', () => {
     render(<App />)
     typeInput('OWNERDOMAIN=a.com\nfoo.com, 1')
     fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
-    // The outer toggle can't be a real <button> because it has to contain
-    // this "jump to line" button, and <button> forbids interactive/tabindex
-    // descendants — so the toggle is a role="button" div instead.
     const jumpLink = screen.getByTitle('Jump to this line in the editor')
-    expect(jumpLink.tagName).toBe('BUTTON')
-    const issueTop = jumpLink.closest('[role="button"]')
-    expect(issueTop.getAttribute('tabindex')).toBe('0')
-    expect(issueTop.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.keyDown(issueTop, { key: 'Enter' })
-    expect(issueTop.getAttribute('aria-expanded')).toBe('false')
+    const row = jumpLink.closest('.issue-top')
+    const toggle = within(row).getByRole('button', { name: /^Details: / })
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+
+    // Exactly one toggle per click: the button must not handle it a second time.
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(row)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(jumpLink)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it(
-    "pressing a non-activating key (e.g. Tab) on the issue-top div itself must NOT toggle it — " +
-      'the only existing keyboard test used Enter, so the `e.key !== \'Enter\' && e.key !== \' \'` ' +
-      'early-return guard had never actually been taken',
-    () => {
-      render(<App />)
-      typeInput('OWNERDOMAIN=a.com\nfoo.com, 1')
-      fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
-      const jumpLink = screen.getByTitle('Jump to this line in the editor')
-      const issueTop = jumpLink.closest('[role="button"]')
-      expect(issueTop.getAttribute('aria-expanded')).toBe('true')
-
-      fireEvent.keyDown(issueTop, { key: 'Tab' })
-
-      expect(issueTop.getAttribute('aria-expanded')).toBe('true')
-    }
-  )
-
-  it(
-    'regression: pressing Enter/Space while focus is on the nested "jump to line" button must ' +
-      "NOT also toggle the parent card — keydown bubbles from that real <button> up to the " +
-      "outer role=button's onKeyDown, which used to fire unconditionally and both wrongly " +
-      "toggled the card and (via preventDefault) suppressed the button's own native activation",
-    () => {
-      render(<App />)
-      typeInput('OWNERDOMAIN=a.com\nfoo.com, 1')
-      fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
-      const jumpLink = screen.getByTitle('Jump to this line in the editor')
-      const issueTop = jumpLink.closest('[role="button"]')
-      expect(issueTop.getAttribute('aria-expanded')).toBe('true')
-
-      fireEvent.keyDown(jumpLink, { key: 'Enter', bubbles: true })
-      expect(issueTop.getAttribute('aria-expanded')).toBe('true')
-
-      fireEvent.keyDown(jumpLink, { key: ' ', bubbles: true })
-      expect(issueTop.getAttribute('aria-expanded')).toBe('true')
-    }
-  )
+  it('never nests a button in another control: screen readers do not expose the inner one', () => {
+    render(<App />)
+    typeInput('OWNERDOMAIN=a.com\nfoo.com, 1\nunity3d.com, 1, DIRECT')
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }))
+    expect(document.querySelectorAll('.issue').length).toBeGreaterThan(1)
+    expect(document.querySelector('button button, [role="button"] button, a button, button a')).toBeNull()
+  })
 
   it(
     'regression: clicking "jump to line" selects that line\'s text in the editor, not just ' +

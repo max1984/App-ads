@@ -88,7 +88,7 @@
 .loaded-url-label { font-weight: 500; }
 .loaded-url-value {
   font-family: var(--font-mono);
-  color: var(--primary);
+  color: var(--link);
   word-break: break-all;
 }
 .loaded-url-clear {
@@ -308,14 +308,13 @@
 }
 .health-score { padding: 4px 7px; font-weight: 600; }
 .health-a { --health-color: var(--success-text); }
-.health-b { --health-color: var(--success-border); }
+.health-b { --health-color: var(--success-color); }
 .health-c { --health-color: var(--warning-color); }
-.health-d { --health-color: var(--error-border); }
+.health-d { --health-color: var(--grade-d); }
 .health-f { --health-color: var(--error-color); }
 
 .stat          { font-size: 13px; color: var(--text-muted); }
 .stat strong   { color: var(--text); }
-.stat-muted    { opacity: 0.75; }
 .stat-error strong   { color: var(--error-color); }
 .stat-warning strong { color: var(--warning-color); }
 .stat-dupe strong    { color: var(--dupe-color); }
@@ -417,12 +416,6 @@
   cursor: pointer;
   gap: 8px;
   user-select: none;
-  width: 100%;
-  background: none;
-  border: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
 }
 .issue-top:hover { background: var(--bg); }
 
@@ -449,7 +442,7 @@
 .badge-warning   { background: var(--warning-bg); color: var(--warning-color); }
 .badge-duplicate { background: var(--dupe-bg);    color: var(--dupe-color); }
 .badge-filled    { background: var(--filled-bg);  color: var(--filled-color); }
-.badge-info      { background: var(--filled-bg);  color: var(--primary); }
+.badge-info      { background: var(--filled-bg);  color: var(--link); }
 
 .issue-line {
   font-size: 12px;
@@ -467,10 +460,19 @@
   color: inherit;
   padding: 0;
 }
-.issue-line-link:hover { color: var(--primary); text-decoration: underline; }
+.issue-line-link:hover { color: var(--link); text-decoration: underline; }
 
 .issue-message { font-size: 13px; color: var(--text); }
-.issue-toggle  { font-size: 10px; color: var(--text-muted); flex-shrink: 0; }
+.issue-toggle  {
+  font-size: 10px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  padding: 4px 6px;
+  margin: -1px -6px -1px 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
 
 .issue-body {
   padding: 0 12px 10px;
@@ -572,7 +574,6 @@
 .output-empty-sub {
   font-size: 13px;
   color: var(--text-muted);
-  opacity: 0.75;
   line-height: 1.7;
 }
 
@@ -788,7 +789,7 @@
   align-items: center;
   justify-content: flex-end;
 }
-.diff-lineno:hover { color: var(--primary); text-decoration: underline; }
+.diff-lineno:hover { color: var(--link); text-decoration: underline; }
 
 .diff-original,
 .diff-cleaned {
@@ -900,9 +901,8 @@
   font-size: 12px;
 }
 
-.coverage-item.present { opacity: 1; }
-.coverage-item.missing { opacity: 0.55; cursor: pointer; }
-.coverage-item.missing:hover { opacity: 0.85; background: var(--bg); }
+.coverage-item.missing { cursor: pointer; }
+.coverage-item.missing:hover { background: var(--bg); }
 
 .coverage-icon {
   font-size: 13px;
@@ -1026,7 +1026,7 @@
   font: inherit;
   font-weight: 600;
 }
-.version-label:hover { color: var(--primary); text-decoration: underline; }
+.version-label:hover { color: var(--link); text-decoration: underline; }
 
 .version-time {
   font-size: 12px;
@@ -1090,10 +1090,10 @@
 .apply-fix-btn {
   align-self: flex-start;
   padding: 4px 12px;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--link);
   border-radius: 5px;
   background: transparent;
-  color: var(--primary);
+  color: var(--link);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
