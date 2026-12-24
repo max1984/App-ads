@@ -501,6 +501,8 @@
   color: var(--code-text);
   word-break: break-all;
   white-space: pre-wrap;
+  max-height: 160px;
+  overflow-y: auto;
 }
 
 .issue-suggestion {
@@ -516,6 +518,9 @@
 }
 
 .suggestion-icon { flex-shrink: 0; }
+
+/* A line with several records is split into several lines. */
+.suggestion-text { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; max-height: 160px; overflow-y: auto; }
 
 /* ── Clean banner ────────────────────────────────────────────── */
 .clean-banner {

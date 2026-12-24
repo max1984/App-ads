@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { validateAdsTxt, compareSnapshots, formatRecordLine, computeHealthScore, DOMAIN_TO_CERT, VALID_CA_IDS, looksLikeContact, SHUT_DOWN_NETWORKS, editDistance } from '../validator.js'
+import { applyAllFixes } from '../output.js'
 
 const OWNER = 'OWNERDOMAIN=example.com\n'
 
@@ -898,5 +899,33 @@ describe('domain typo with another company\'s cert', () => {
     const r = validateAdsTxt('OWNERDOMAIN=example.com\npenx.com, 540298543, RESELLER, 6a698e2ec38604c6')
     expect(r.issues.find(i => /looks like a typo of openx\.com/.test(i.message)).suggestion)
       .toBe('Change to: openx.com, 540298543, RESELLER, 6a698e2ec38604c6')
+  })
+})
+
+// Zero-width characters come along when an ID is copied from an e-mail or a web page. They
+// can't be seen, and an ID that carries one does not match the ad system's.
+describe('zero-width characters', () => {
+  const cert = 'f08c47fec0942fa0'
+  it.each([
+    ['publisher ID', `google.com, pub-1\u200B, DIRECT, ${cert}`],
+    ['domain', `goo\u200Bgle.com, pub-1, DIRECT, ${cert}`],
+    ['relationship', `google.com, pub-1, DIRECT\u2060, ${cert}`],
+    ['start of the line', `\uFEFFgoogle.com, pub-1, DIRECT, ${cert}`],
+  ])('in the %s are reported and removed', (_name, line) => {
+    const text = `OWNERDOMAIN=example.com\n${line}`
+    const r = validateAdsTxt(text)
+    expect(r.issues).toHaveLength(1)
+    expect(r.issues[0]).toMatchObject({ severity: 'warning', lineNumber: 2 })
+    expect(r.issues[0].message).toMatch(/invisible character \(U\+(200B|2060|FEFF)\)/i)
+    const clean = `OWNERDOMAIN=example.com\ngoogle.com, pub-1, DIRECT, ${cert}`
+    expect(r.cleanedContent).toBe(clean)
+    const fixed = applyAllFixes(text, r.issues, validateAdsTxt)
+    expect(fixed).toEqual({ content: clean, applied: 1 })
+    expect(validateAdsTxt(fixed.content).issues).toEqual([])
+  })
+
+  it('are no problem as a BOM at the start of the file, in a comment or on an empty line', () => {
+    const r = validateAdsTxt(`\uFEFFOWNERDOMAIN=example.com\n\u200B\n# no\u200Bte\ngoogle.com, pub-1, DIRECT, ${cert} # a\u200Bb`)
+    expect(r.issues).toEqual([])
   })
 })

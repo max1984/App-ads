@@ -171,3 +171,63 @@ describe('hasHighResellerRatio', () => {
     expect(hasHighResellerRatio(many(0, 19))).toBe(false)
   })
 })
+
+// Real files (8 of 124 checked) have records glued together where a line break got lost.
+// The old fix kept the first one and deleted the rest.
+describe('several records on one line', () => {
+  const fixed = (text) => applyAllFixes(text, validateAdsTxt(text).issues, validateAdsTxt).content
+
+  it.each([
+    ['a space', 'adform.com, 2742, RESELLER indexexchange.com, 194730, RESELLER',
+      ['adform.com, 2742, RESELLER', 'indexexchange.com, 194730, RESELLER']],
+    ['nothing after the relationship', 'zmaticoo.com,5135535,RESELLER33across.com,001Pg00001BT7yYIAT,RESELLER,bbea06d9c4d2853c',
+      ['zmaticoo.com,5135535,RESELLER', '33across.com,001Pg00001BT7yYIAT,RESELLER,bbea06d9c4d2853c']],
+    ['nothing after the cert', 'thebrave.io, 490457, RESELLER, c25b2154543746acpeak226.com, 12400, RESELLER',
+      ['thebrave.io, 490457, RESELLER, c25b2154543746ac', 'peak226.com, 12400, RESELLER']],
+    ['a comma', 'a.com, 1, DIRECT, b.com, 2, RESELLER, c.com, 3, DIRECT # note',
+      ['a.com, 1, DIRECT', 'b.com, 2, RESELLER', 'c.com, 3, DIRECT # note']],
+  ])('separated by %s are split, none is lost', (_name, line, expected) => {
+    const [issue] = validateAdsTxt(line).issues
+    expect(issue).toMatchObject({ severity: 'error', lineNumber: 1 })
+    expect(issue.message).toContain(`${expected.length} records on one line`)
+    expect(fixLineFor(issue).split('\n')).toEqual(expected)
+    expect(validateAdsTxt(fixed(line)).records).toHaveLength(expected.length)
+  })
+
+  it('keeps the parts that need a fix of their own, and fixes them next', () => {
+    const line = 'x.com, 1, RESELLER, 9d8dfe5c6b00fb3 rubiconproject.com, 26132, RESELLER 0bfd66d529a55807 y.com, 3, DIRECT, zz'
+    expect(fixed(line).split('\n')).toEqual([
+      'x.com, 1, RESELLER, 9d8dfe5c6b00fb3',
+      'rubiconproject.com, 26132, RESELLER, 0bfd66d529a55807',
+      'y.com, 3, DIRECT, zz',
+    ])
+  })
+
+  it('leaves the line as it is in the cleaned output until the fix is applied', () => {
+    const line = 'a.com, 1, DIRECT b.com, 2, RESELLER'
+    expect(validateAdsTxt(`${line}\nc.com, 3, DIRECT`).cleanedContent.split('\n')).toEqual([line, 'c.com, 3, DIRECT'])
+  })
+
+  it('fixes later lines although the split moves them down', () => {
+    const text = 'a.com, 1, DIRECT b.com, 2, RESELLER\nrubiconproject.com, 9, RESELLER 0bfd66d529a55807'
+    expect(fixed(text).split('\n')).toEqual([
+      'a.com, 1, DIRECT', 'b.com, 2, RESELLER', 'rubiconproject.com, 9, RESELLER, 0bfd66d529a55807'])
+  })
+
+  it.each([
+    'conversantmedia.com, 100141, DIRECT/RESELLER, 03113cd04947736d',
+    'refine.direct, 1000730c, RESELLER',
+    'e-planning.net, 2f3a04630ba9ba3f, RESELLER, RESELLER, c1ba615865ed87b2',
+    'google.com, pub-1, DIRECT, f08c47fec0942fa0 # was: google.com, pub-2, DIRECT',
+  ])('does not split %s', (line) => {
+    expect(validateAdsTxt(line).issues.some(i => /on one line/.test(i.message))).toBe(false)
+  })
+
+  it('stays fast on a very long broken line', () => {
+    const started = performance.now()
+    for (const part of ['a', 'a.', 'DIRECT', 'a.com, 1, ', ' ', 'a.com,1,DIRECT,']) {
+      validateAdsTxt('DIRECT RESELLER ' + part.repeat(100000 / part.length))
+    }
+    expect(performance.now() - started).toBeLessThan(5000)
+  })
+})

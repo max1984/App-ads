@@ -568,8 +568,25 @@ function toBareDomain(value) {
 // comment inside validateAdsTxt). Exported so the editor's fix guards compare a line
 // with issue.original after the same cleanup, not the raw line that still has them.
 const INVISIBLE_SPACES = /[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/g
+// Characters of no width at all: they come along when an ID is copied from an e-mail or
+// a web page, and crawlers don't trim them the way they trim spaces.
+const ZERO_WIDTH = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g
 export function stripInvisibleSpaces(text) {
-  return text.replace(INVISIBLE_SPACES, '')
+  return text.replace(INVISIBLE_SPACES, '').replace(ZERO_WIDTH, '')
+}
+
+const RELATIONSHIP_WORD = /DIRECT|RESELLER/gi
+const RECORD_START = /[a-z0-9][a-z0-9.-]{0,252}\.[a-z]{2,24}\s{0,20},\s{0,20}[^,\s]{1,200}\s{0,20},\s{0,20}(?:DIRECT|RESELLER)(?:[\s,]{1,20}[0-9a-f]{16})?/gi
+
+// The records of a line on which the breaks between them got lost, as separate lines, or
+// null for a line with one record. Everything between two records stays with the first
+// of them, so nothing is lost.
+function splitMergedRecords(body) {
+  if ((body.match(RELATIONSHIP_WORD) ?? []).length < 2) return null
+  const starts = Array.from(body.matchAll(RECORD_START), m => m.index)
+  if (starts.length < 2) return null
+  starts[0] = 0
+  return starts.map((start, i) => body.slice(start, starts[i + 1]).replace(/[\s,;]+$/, ''))
 }
 
 export function validateAdsTxt(content) {
@@ -586,6 +603,7 @@ export function validateAdsTxt(content) {
   // reported as "Invalid domain 'exa'" with no hint that an invisible character,
   // not a typo, caused it. (U+2028/U+2029 are included too: they aren't treated
   // as line breaks by the line-splitting below, but they are part of `\s`.)
+  const rawLines = content.replace(/^\uFEFF/, '').split(/\r\n?|\n/)
   content = stripInvisibleSpaces(content)
   // Normalize CRLF / lone CR so Windows-edited files don't produce mixed line endings in the output.
   const lines = content.split(/\r\n?|\n/)
@@ -640,6 +658,17 @@ export function validateAdsTxt(content) {
     const hashIdx = stripped.indexOf('#')
     const body = hashIdx === -1 ? stripped : stripped.slice(0, hashIdx).trim()
     const inlineComment = hashIdx === -1 ? '' : ' ' + stripped.slice(hashIdx)
+
+    const zeroWidth = rawLines[idx].split('#')[0].match(ZERO_WIDTH)
+    if (zeroWidth) {
+      const code = zeroWidth[0].charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')
+      pushIssue({
+        severity: 'warning', lineNumber,
+        message: `The line has an invisible character (U+${code}), so buyers may not recognise its domain or ID.`,
+        original: stripped,
+        suggestion: `Change to: ${stripped}`
+      })
+    }
 
     // BUG-03 FIX: Variable declarations only when '=' appears before first comma (or no comma at all).
     // Previously, records like "foo.com, 1234=abc, DIRECT" would incorrectly route here.
@@ -794,6 +823,19 @@ export function validateAdsTxt(content) {
 
     // Data records
     totalRecords++
+
+    const merged = splitMergedRecords(body)
+    if (merged) {
+      pushIssue({
+        severity: 'error', lineNumber,
+        message: `${merged.length} records on one line — buyers read at most the first one.`,
+        original: stripped,
+        suggestion: `Change to: ${merged.join('\n')}${inlineComment}`
+      })
+      correctedLines.push(line)
+      outputLineStatuses.push('error')
+      return
+    }
 
     let extensionData = ''
     let mainPart = body

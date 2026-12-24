@@ -1765,7 +1765,7 @@ function IssueCard({ issue, expanded, onToggle, onJumpToLine, onApplyFix, onRemo
           {issue.suggestion && (
             <div className="issue-suggestion">
               <span className="suggestion-icon">💡</span>
-              <span>{issue.suggestion}</span>
+              <span className="suggestion-text">{issue.suggestion}</span>
             </div>
           )}
           {fixLine && (

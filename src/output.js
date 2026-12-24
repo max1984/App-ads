@@ -65,8 +65,6 @@ export function sortRecordsForExport(records) {
   )
 }
 
-// The replacement line an issue offers as an auto-fix, or null. validator.js emits
-// auto-applicable suggestions only in the "Change to: <line>" form.
 // True when line `n` (1-based) still reads what `issue` was raised against. The issue
 // list can lag behind the editor by one debounce, so every fix and removal checks this
 // first instead of overwriting whatever line now sits at that index.
@@ -75,8 +73,11 @@ export function lineMatchesIssue(lines, issue) {
   return n > 0 && n <= lines.length && stripInvisibleSpaces(lines[n - 1]).trim() === issue.original
 }
 
+// The replacement line an issue offers as an auto-fix, or null. validator.js emits
+// auto-applicable suggestions only in the "Change to: <line>" form. It is several lines
+// when the original held several records.
 export function fixLineFor(issue) {
-  return issue?.suggestion?.match(/Change to: (.+)$/)?.[1] ?? null
+  return issue?.suggestion?.match(/Change to: ([\s\S]+)$/)?.[1] ?? null
 }
 
 // Applies every "Change to:" fix in one pass. Same guard as the single Apply fix
